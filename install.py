@@ -276,24 +276,26 @@ def _same_place(a, b):
             and _same(os.path.dirname(a), os.path.dirname(b)))
 
 
+def _inside(path, folder):
+    path, folder = os.path.normcase(os.path.abspath(path)), os.path.normcase(os.path.abspath(folder))
+    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
+
+
 def _stable_python():
     """The interpreter the startup hooks run. A virtual environment can be deleted or rebuilt, so a hook must not
     point into one: use the Python it was made from. Outside a venv this is sys.executable."""
-    exe = sys.executable
-    if sys.prefix != getattr(sys, "base_prefix", sys.prefix):
-        base = getattr(sys, "_base_executable", "") or ""
-        if base and os.path.isfile(base) and not _real(base).startswith(_real(sys.prefix) + os.sep):
-            exe = base
-        else:
-            resolved = os.path.realpath(exe)
-            if not _real(resolved).startswith(_real(sys.prefix) + os.sep):
-                exe = resolved
-            else:  # a venv made with --copies: look for the base interpreter by name
-                names = ("python.exe",) if os.name == "nt" else (
-                    "python%d.%d" % sys.version_info[:2], "python%d" % sys.version_info[0], "python")
-                folder = sys.base_prefix if os.name == "nt" else os.path.join(sys.base_prefix, "bin")
-                exe = next((os.path.join(folder, n) for n in names if os.path.isfile(os.path.join(folder, n))), exe)
-    return exe
+    if sys.prefix == getattr(sys, "base_prefix", sys.prefix):
+        return sys.executable
+    # sys._base_executable is the base Python on 3.11+ and on Windows; before 3.11 on POSIX it can still be the
+    # venv's own python, a link that realpath resolves to the base one.
+    for exe in (getattr(sys, "_base_executable", "") or "", os.path.realpath(sys.executable)):
+        if exe and os.path.isfile(exe) and not _inside(exe, sys.prefix):
+            return exe
+    # a venv made with --copies: look for the base interpreter by name
+    names = ("python.exe",) if os.name == "nt" else (
+        "python%d.%d" % sys.version_info[:2], "python%d" % sys.version_info[0], "python")
+    folder = sys.base_prefix if os.name == "nt" else os.path.join(sys.base_prefix, "bin")
+    return next((os.path.join(folder, n) for n in names if os.path.isfile(os.path.join(folder, n))), sys.executable)
 
 
 PYTHON = _stable_python()
