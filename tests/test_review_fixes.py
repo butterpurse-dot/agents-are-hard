@@ -263,6 +263,26 @@ class Finding4Pointers(Home):
         self.assertIn("READ FIRST FOR MY APP", out)
         self.assertNotIn("WARN", out)
 
+    def test_rules_config_matches_spaced_tag_and_only_that_tag(self):
+        """session-wrap.conf names a tag as retag writes it; SHOP must not also pick up SHOPPING's pointer."""
+        mem = os.path.join(self.tmp, "mem")
+        repo = os.path.join(self.tmp, "my shop")
+        os.makedirs(repo)
+        write(os.path.join(mem, "MEMORY.md"),
+              "- [a](a.md) \u2014 \u2605READ FIRST FOR MY SHOP (current)\u2605 mine\n"
+              "- [b](b.md) \u2014 \u2605READ FIRST FOR MY SHOPPING (current)\u2605 other\n")
+        write(os.path.join(mem, "a.md"), "x\n")
+        write(os.path.join(mem, "b.md"), "x\n")
+        write(os.path.join(mem, "rules.md"), "RULES TEXT\n")
+        write(os.path.join(mem, "now.md"), "NOW TEXT\n")
+        write(os.path.join(mem, "session-wrap.conf"), "my shop | MY SHOP | rules.md | now.md\n")
+        out = subprocess.run([sys.executable, SW, "check"], capture_output=True, text=True, encoding="utf-8",
+                             env=self.env(SESSION_WRAP_MEM=mem, CLAUDE_PROJECT_DIR=repo)).stdout
+        self.assertIn("RULES TEXT", out)
+        self.assertIn("NOW TEXT", out)
+        self.assertIn("mine", out)
+        self.assertNotIn("other", out)
+
     def test_two_current_lines_for_a_spaced_tag_are_duplicates(self):
         mem = os.path.join(self.tmp, "mem")
         write(os.path.join(mem, "MEMORY.md"),

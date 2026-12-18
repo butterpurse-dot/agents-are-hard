@@ -115,7 +115,7 @@ class Installer:
             self.link_claude()
         # Copilot CLI reads ~/.copilot/skills AND ~/.agents/skills: a second copy there would list twice
         dup = self.skill_dir(".copilot")
-        keep = (self.canonical, self.skill_dir(".claude")) if "claude" in tools else (self.canonical,)
+        keep = (self.canonical, self.skill_dir(".claude"))  # never move the live install or Claude Code's copy
         if (not any(_same_place(dup, k) for k in keep) and os.path.lexists(dup)
                 and (self.is_ours(dup) or _is_link(dup))):
             self.backup(dup)

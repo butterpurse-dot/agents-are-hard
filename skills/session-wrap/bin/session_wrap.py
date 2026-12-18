@@ -1081,12 +1081,12 @@ def _check_text(mem, env):
     forced = ""
     conf = _read(os.path.join(mem, "session-wrap.conf"))
     for row in (conf or "").splitlines():
-        fields = [f.replace(" ", "") for f in row.split("|")] + ["", "", ""]
+        fields = [f.strip() for f in row.split("|")] + ["", "", ""]  # a tag or path may hold spaces
         match, tag, rules, now = fields[:4]
         if not match or match.startswith("#"):
             continue
         if match in "%s %s" % (cwd, common):
-            mine = [l[:200] for l in lines if ("READ FIRST FOR " + tag) in l]
+            mine = [l[:200] for l in lines if _label(l) == tag.upper()]
             forced = "%s\n\n%s\n\n%s" % ((_read(os.path.join(mem, rules)) or "").rstrip("\n"),
                                          (_read(os.path.join(mem, now)) or "").rstrip("\n"), "\n".join(mine))
             break
