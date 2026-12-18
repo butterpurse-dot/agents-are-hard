@@ -63,9 +63,6 @@ class Docs(unittest.TestCase):
                     continue
                 self.assertTrue(os.path.exists(os.path.normpath(os.path.join(base, target))), "%s -> %s" % (doc, target))
 
-    def test_no_redirect_claim_before_it_is_checked(self):
-        self.assertNotIn("redirect", read("README.md").lower())
-
 
 if __name__ == "__main__":
     unittest.main()

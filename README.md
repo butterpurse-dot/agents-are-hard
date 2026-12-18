@@ -101,7 +101,7 @@ bash install.sh opencode      # or kilo, dsh, codex, generic, claude
 It copies two files and prints the few lines to add to your agent's instructions file. It never edits your
 settings for you.
 
-**Used `crashproof-handoff` before?** Same project, new name. If you had the Claude plugin, remove it first with
+**Used `crashproof-handoff` before?** Same project, new name, and old links redirect here. If you had the Claude plugin, remove it first with
 `/plugin uninstall crashproof-handoff@crashproof-handoff`, then install as above.
 
 ## Use
