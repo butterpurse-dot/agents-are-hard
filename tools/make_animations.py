@@ -20,7 +20,7 @@ BG, FG, DIM, GOOD, BAD, ACCENT = "#0d1117", "#e6edf3", "#8b949e", "#3fb950", "#f
 
 def frame(title, body, loop):
     return (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" '
+        '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" xml:space="preserve" '
         'aria-labelledby="t">\n<title id="t">%s</title>\n<style>\n'
         "text{font-family:%s;font-size:15px;fill:%s;white-space:pre}\n.dim{fill:%s}.good{fill:%s}.bad{fill:%s}"
         ".acc{fill:%s}.big{font-size:20px;font-weight:700}\n"
