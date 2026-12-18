@@ -1,7 +1,8 @@
 # agent-savepoint
 
-**Savepoints for AI coding agents.** When a session crashes, runs out of room or just ends, the next one picks up
-where it left off instead of starting from "Hi! How can I help you today?"
+**Clean handoffs between sessions, for any AI coding agent.** Say "wrap up" and the next session starts from a
+checked handoff. If a session crashes or runs out of room instead, it already saved as it went, so the next one still
+picks up where it left off instead of starting from "Hi! How can I help you today?"
 
 ![A long agent session crashes; the next one resumes from the savepoint](docs/assets/story.svg)
 
