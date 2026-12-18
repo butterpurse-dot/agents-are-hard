@@ -90,14 +90,17 @@ class TestInstall(Base):
         self.assertEqual(self.listed(".agents"), 1)                          # Codex and .agents readers
         self.assertNotIn("<-- check", self.install().stdout)
 
-    @unittest.skipIf(os.name == "nt", "symlinked skills folders")
     def test_linked_skills_folders_keep_the_install(self):
         for link, target in ((".claude", ".agents"), (".agents", ".claude"), (".copilot", ".agents")):
             with self.subTest(link=link, target=target):
                 shutil.rmtree(self.home)
                 os.makedirs(self.path(target, "skills"))
                 os.makedirs(self.path(link))
-                os.symlink(self.path(target, "skills"), self.path(link, "skills"), target_is_directory=True)
+                if os.name == "nt":  # what Windows users make: a junction (no admin rights needed)
+                    subprocess.run(["cmd", "/c", "mklink", "/J", self.path(link, "skills"), self.path(target, "skills")],
+                                   check=True, capture_output=True)
+                else:
+                    os.symlink(self.path(target, "skills"), self.path(link, "skills"), target_is_directory=True)
                 for _ in range(2):  # first install, then a re-run
                     proc = self.install()
                     self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

@@ -10,7 +10,8 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-@unittest.skipIf(os.name == "nt", "the Bash hook is for Linux and macOS; its tests use POSIX symlinks")
+@unittest.skipIf(os.name == "nt", "test.sh compares POSIX paths, which Git Bash rewrites for Windows programs; the hook's "
+                                  "Python choice is tested on Windows in test_review_fixes")
 @unittest.skipUnless(shutil.which("bash"), "bash is not installed")
 class HookWrapper(unittest.TestCase):
     def test_hook_wrapper(self):

@@ -52,6 +52,21 @@ def write(path, text):
         handle.write(text)
 
 
+def dir_link(target, link):
+    """A directory link the way users make them: a symlink on POSIX, a junction on Windows (no admin rights)."""
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "mklink", "/J", link, target], check=True, capture_output=True)
+    else:
+        os.symlink(target, link, target_is_directory=True)
+
+
+def remove_link(link):
+    if os.name == "nt":
+        os.rmdir(link)  # removes the junction itself, never what it points to
+    else:
+        os.remove(link)
+
+
 class Home(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="swfix-")
@@ -134,13 +149,12 @@ class Finding1Junctions(Home):
 
 
 # --------------------------------------------------------------------------- 2
-@unittest.skipIf(os.name == "nt", "symlinked skills folders need POSIX symlinks")
 class Finding2Aliases(Home):
     def test_copilot_folder_linked_to_claude_folder(self):
         """~/.copilot/skills -> ~/.claude/skills: the Copilot duplicate IS the Claude link; keep it."""
         os.makedirs(self.p(".claude", "skills"))
         os.makedirs(self.p(".copilot"))
-        os.symlink(self.p(".claude", "skills"), self.p(".copilot", "skills"), target_is_directory=True)
+        dir_link(self.p(".claude", "skills"), self.p(".copilot", "skills"))
         for _ in range(2):
             proc = self.install()
             self.assertNotIn("backed up", proc.stdout)
@@ -152,9 +166,9 @@ class Finding2Aliases(Home):
         """~/.claude/skills/session-wrap is itself a link to the canonical folder through another path."""
         self.install()
         entry = self.p(".claude", "skills", "session-wrap")
-        os.remove(entry)
-        os.symlink(self.p(".agents", "skills", "session-wrap"), self.p("via"), target_is_directory=True)
-        os.symlink(self.p("via"), entry, target_is_directory=True)
+        remove_link(entry)
+        dir_link(self.p(".agents", "skills", "session-wrap"), self.p("via"))
+        dir_link(self.p("via"), entry)
         proc = self.install()
         self.assertNotIn("backed up", proc.stdout)
         self.assertEqual(self.listed(".claude"), 1)
@@ -176,25 +190,29 @@ class Finding3Python(Home):
         copilot = read(self.p(".copilot", "hooks", "session-wrap.json"))
         self.assertNotIn(os.path.basename(venv) + os.sep, copilot.replace("\\\\", "\\"))
 
-    @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "needs POSIX bash and exec bits")
+    @unittest.skipUnless(shutil.which("bash"), "bash is not installed")
     def test_shell_hook_skips_a_python_that_does_not_run(self):
         """A `python3` on PATH that cannot run (Windows Store stub, broken install) must not end the check."""
         bindir = os.path.join(self.tmp, "bin")
         os.makedirs(bindir)
-        stub = os.path.join(bindir, "python3")
-        write(stub, "#!/bin/sh\necho 'Python was not found; run without arguments to install' >&2\nexit 9009\n")
-        os.chmod(stub, 0o755)
-        os.symlink(sys.executable, os.path.join(bindir, "python"))
-        for tool in ("dirname", "sh"):
-            found = shutil.which(tool)
-            if found:
-                os.symlink(found, os.path.join(bindir, tool))
+
+        def script(name, body):
+            write(os.path.join(bindir, name), "#!/bin/sh\n" + body + "\n")
+            os.chmod(os.path.join(bindir, name), 0o755)
+        script("python3", "echo 'Python was not found; run without arguments to install' >&2\nexit 9009")
+        script("python", 'exec "%s" "$@"' % sys.executable.replace("\\", "/"))
+        path = bindir
+        if os.name == "nt":  # Git Bash's own tools (dirname) live next to its DLLs: keep that folder, it has no python
+            path += os.pathsep + os.path.dirname(shutil.which("dirname"))
+        else:
+            for tool in ("dirname", "sh"):
+                script(tool, 'exec "%s" "$@"' % shutil.which(tool))
         mem = os.path.join(self.tmp, "mem")
         write(os.path.join(mem, "MEMORY.md"),
               "- [h](project_shop_handoff_1.md) \u2014 \u2605READ FIRST FOR SHOP (current)\u2605 shop state\n")
         write(os.path.join(mem, "project_shop_handoff_1.md"), "x\n")
         proc = subprocess.run([shutil.which("bash"), HOOK], capture_output=True, text=True, encoding="utf-8",
-                              env=self.env(PATH=bindir, SESSION_WRAP_MEM=mem))
+                              env=self.env(PATH=path, SESSION_WRAP_MEM=mem))
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("shop state", proc.stdout)
         self.assertNotIn("9009", proc.stdout + proc.stderr)
