@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="260" viewBox="0 0 760 260" role="img" xml:space="preserve" aria-labelledby="t">
-<title id="t">Saying wrap up saves, indexes and verifies a handoff; the next chat resumes from it</title>
+<title id="t">Saying wrap up saves, lists and checks a handoff; the next chat resumes from it</title>
 <style>
 text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;font-size:15px;fill:#e6edf3;white-space:pre}
 .dim{fill:#8b949e}.good{fill:#3fb950}.bad{fill:#f85149}.acc{fill:#d29922}.big{font-size:20px;font-weight:700}
@@ -24,7 +24,7 @@ text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono
 <rect width="760" height="260" rx="12" fill="#0d1117"/>
 <g class="l0"><text x="32" y="40" class="acc">&gt; wrap up</text></g>
 <g class="l1"><text x="32" y="64" class="good">  saved      project_shop_handoff_20260302.md</text></g>
-<g class="l2"><text x="32" y="88" class="good">  indexed    READ FIRST FOR SHOP (current)</text></g>
+<g class="l2"><text x="32" y="88" class="good">  listed     READ FIRST FOR SHOP (current)</text></g>
 <g class="l3"><text x="32" y="112" class="good">  verified   6 sections, no loose ends</text></g>
 <g class="l4"><text x="32" y="136">  next chat  paste the prompt below</text></g>
 <g class="l6"><text x="32" y="184" class="dim">--- new chat, any folder, any agent ---</text></g>

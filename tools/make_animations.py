@@ -73,7 +73,7 @@ def terminal():
     lines = [
         ("> wrap up", "acc"),
         ("  saved      project_shop_handoff_20260302.md", "good"),
-        ("  indexed    READ FIRST FOR SHOP (current)", "good"),
+        ("  listed     READ FIRST FOR SHOP (current)", "good"),
         ("  verified   6 sections, no loose ends", "good"),
         ("  next chat  paste the prompt below", ""),
         ("", ""),
@@ -89,10 +89,42 @@ def terminal():
         name = "l%d" % i
         css += keyframes(name, 0.4 + step * i, total - 0.4, total)
         body += '<g class="%s">%s</g>\n' % (name, text(32, 40 + 24 * i, line, cls).rstrip("\n"))
-    return frame("Saying wrap up saves, indexes and verifies a handoff; the next chat resumes from it", body, css)
+    return frame("Saying wrap up saves, lists and checks a handoff; the next chat resumes from it", body, css)
 
 
-FILES = {"story.svg": story, "wrap-up.svg": terminal}
+def box(x, y, w, label, sub, color):
+    return ('<rect x="%d" y="%d" width="%d" height="62" rx="10" fill="#161b22" stroke="%s" stroke-width="2"/>\n'
+            % (x, y, w, color) + text(x + 14, y + 26, label, "") + text(x + 14, y + 48, sub, "dim"))
+
+
+def arrow(x1, y1, x2, y2, color):
+    return ('<path d="M%d %dL%d %d" stroke="%s" stroke-width="2.5" fill="none" marker-end="url(#h)"/>\n'
+            % (x1, y1, x2, y2, color))
+
+
+def flow():
+    """The whole idea in one picture: work, notes, then either way out leads to the same handoff."""
+    total = 10.0
+    steps = [  # (name, start second) each piece appears in order and stays until the loop ends
+        ("f0", 0.2), ("f1", 1.2), ("f2", 2.2), ("f3", 3.4), ("f4", 4.6), ("f5", 5.8)]
+    css = "".join(keyframes(name, start, total - 0.3, total) for name, start in steps)
+    body = ('<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+            'orient="auto"><path d="M0 0L10 5L0 10z" fill="%s"/></marker></defs>\n' % DIM)
+    parts = {
+        "f0": box(24, 98, 150, "You + agent", "working", FG),
+        "f1": arrow(176, 129, 214, 129, DIM) + box(216, 98, 170, "Saves notes", "after every step", ACCENT),
+        "f2": arrow(388, 120, 452, 62, DIM) + box(454, 30, 128, '"wrap up"', "clean stop", GOOD),
+        "f3": arrow(388, 138, 452, 196, DIM) + box(454, 166, 128, "Crash", "laptop died", BAD),
+        "f4": arrow(584, 62, 610, 112, DIM) + arrow(584, 196, 610, 146, DIM),
+        "f5": box(612, 98, 136, "New chat", "reads handoff", GOOD),
+    }
+    for name, _start in steps:
+        body += '<g class="%s">\n%s</g>\n' % (name, parts[name])
+    return frame("Work saves notes as it goes; a clean wrap up or a crash both lead to a new chat that reads the handoff",
+                 body, css)
+
+
+FILES = {"flow.svg": flow, "story.svg": story, "wrap-up.svg": terminal}
 
 
 def main(argv):

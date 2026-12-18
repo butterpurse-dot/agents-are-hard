@@ -9,42 +9,75 @@ picks up where it left off instead of starting from "Hi! How can I help you toda
 ## The story you already know
 
 You spend three hours with an agent. It learns the bug, the branch, the half-done fix and the three things you told
-it never to touch. Then the laptop sleeps, the terminal dies, or the context fills up. The new session knows nothing.
-You explain it all again, and it still forgets the rule that mattered.
+it never to touch. Then the laptop sleeps, or the chat fills up. The new session knows nothing, so you explain it
+all again, and it still forgets the rule that mattered.
 
-Games solved this decades ago with save points. This gives your agent one, and a proper handover when you stop.
+Games fixed this long ago with save points. This gives your agent one, and a proper handover when you stop.
 
-## What it does
+## How it works
 
-- **Saves as it goes.** After each finished step the agent writes a short "where I am" note. A crash costs one step,
-  not the afternoon.
-- **Wraps up properly.** Say "wrap up". The agent writes a handoff (what is done, what is in flight, what is next,
-  the rules you gave it), checks it, and hands you one prompt for your next chat.
-- **Resumes anywhere.** The next session, in any folder, starts by reading that handoff. One line per project tells
-  it which file to read.
-- **Notices when a session died.** If a session stopped without wrapping up, the next one is told, and told where
-  the last saved state is.
-- **Keeps secrets out.** Keys, tokens and passwords never go into a handoff. The handoff says where a value lives,
-  never the value.
+![Work saves notes as it goes; a clean wrap up or a crash both lead to a new chat that reads the handoff](docs/assets/flow.svg)
 
-![Saying wrap up saves, indexes and verifies a handoff; the next chat resumes from it](docs/assets/wrap-up.svg)
+1. **While you work,** the agent keeps a short "where I am" note after every step. A crash costs one step, not the
+   afternoon.
+2. **When you say "wrap up",** it writes a full handoff, checks that nothing is missing, and gives you one prompt
+   to paste into your next chat.
+3. **When the next chat starts,** in any folder, it reads the handoff first. If the last chat died without wrapping
+   up, it says so and points at the last note.
+
+Passwords, keys and tokens never go into a handoff. It says where a secret lives, never the secret.
+
+## What a handoff looks like
+
+A shortened copy of [the full example](examples/sample-handoff.md):
+
+```markdown
+## State (verified)
+- Branch `fix-checkout`, last commit `a1b2c3d`: the checkout total now includes tax (`npm test` passes, 212 tests).
+
+## Next steps
+1. Answer the review on the pull request.
+2. Reproduce the refund timeout on staging and write a failing test first.
+
+## Decisions / rules
+- Never touch the payments table by hand (owner, 2026-02-28).
+```
+
+And the prompt it hands you for the next chat:
+
+```
+Resume shop. Read the handoff project_shop_handoff_20260302.md first.
+Verified state: checkout tax fix on staging, review pending, refunds broken.
+First: answer the review, then reproduce the refund timeout.
+Never touch the payments table by hand.
+Previous chat: claude shop-checkout-fix
+```
+
+**The first message of your next chat, before and after:**
+
+| Without it | With it |
+|---|---|
+| "Hi! How can I help you today?" | "Resuming shop: tax fix is on staging, one review open." |
+| You re-explain the bug, the branch and the rules. | "Next: answer the review, then the refund timeout." |
+| It edits the payments table again. | "Rule noted: never touch the payments table by hand." |
+
+![Saying wrap up saves, lists and checks a handoff; the next chat resumes from it](docs/assets/wrap-up.svg)
 
 ## Install
 
-Pick one way per tool, or the skill shows up twice.
+Use one way per tool, or the skill shows up twice.
 
-**Any OS, for Claude Code, Copilot CLI and Codex (needs Python 3.9 or newer, no Bash):**
+**Claude Code, Copilot CLI and Codex, on any OS** (needs Python 3.9 or newer):
 
 ```
 git clone https://github.com/butterpurse-dot/agents-are-hard.git
 cd agents-are-hard
-python install.py                    # where python is not Python 3, use python3 (Windows: py -3)
-python install.py --startup-check    # optional: check for handoffs at the start of every session
+python install.py                    # Windows: py -3 install.py
+python install.py --startup-check    # optional: show your handoffs at the start of every session
 ```
 
-It installs the skill once, links it for each tool, and prints how many times each tool lists it (1 is right).
-Running it again upgrades; anything it replaces is backed up first to `~/.session-wrap/backup/<time>/`.
-`python install.py --uninstall` removes it and never touches your handoffs. `--dry-run` shows what would change.
+It prints how many times each tool sees the skill (1 is right). Run it again to upgrade; anything it replaces is
+backed up first. `--uninstall` removes it and never touches your handoffs. `--dry-run` only shows what would change.
 
 **Claude Code plugin:**
 
@@ -53,67 +86,54 @@ Running it again upgrades; anything it replaces is backed up first to `~/.sessio
 /plugin install agents-are-hard@agents-are-hard
 ```
 
-**Gemini CLI extension:**
+**Gemini CLI:**
 
 ```
 gemini extensions install https://github.com/butterpurse-dot/agents-are-hard
 ```
 
-**opencode, Kilo Code, DeepSeek Harness or any agent that reads `AGENTS.md`** (from the clone above):
+**opencode, Kilo Code, DeepSeek Harness or any other agent** (from the clone above):
 
 ```
 bash install.sh opencode      # or kilo, dsh, codex, generic, claude
 ```
 
-It copies two files and prints the few lines to add to your agent's instructions. It never edits a settings file
-for you.
+It copies two files and prints the few lines to add to your agent's instructions file. It never edits your
+settings for you.
 
-**Coming from `crashproof-handoff`?** This is the same project, renamed. Old links redirect here. If you used the
-Claude plugin, remove the old one first: `/plugin uninstall crashproof-handoff@crashproof-handoff`, then install as
-above.
+**Used `crashproof-handoff` before?** Same project, new name. If you had the Claude plugin, remove it first with
+`/plugin uninstall crashproof-handoff@crashproof-handoff`, then install as above.
 
 ## Use
 
-- **End of a session:** say "wrap up" (or `/session-wrap`). Paste the prompt it prints into a new chat.
-- **Start of a session:** nothing to do. The startup check, or your agent's instructions, show the handoffs to read.
-- **A chat crashed:** export it and run
-  `python ~/.agents/skills/session-wrap/bin/session_wrap.py --tool claude recover --project <name> --export <file>`.
-  It reads only that file, strips private details and saves a draft marked UNVERIFIED for you to review.
+- **Stopping:** say "wrap up" (or `/session-wrap`), then paste the prompt it prints into a new chat.
+- **Starting:** nothing to do. The new chat is told which handoff to read.
+- **A chat crashed:** export it and ask the agent to recover it. You get a draft marked UNVERIFIED to check first.
+  [How it works](docs/how-it-works.md) has the command.
 
-By default nothing is started, archived or sent anywhere: a wrap only writes the handoff and its index line. An
-opt-in automatic mode (start the next session and archive this one by itself) is described in
-[`WRAP.md`](skills/session-wrap/WRAP.md).
+Nothing is started, closed or sent anywhere unless you turn on automatic mode (see
+[how it works](docs/how-it-works.md#automatic-mode)).
 
 ## Works with
 
-| Agent | How it resumes | Tested |
+| Agent | How the new chat finds the handoff | Tried for real |
 |---|---|---|
-| Claude Code | startup hook | live: hook fired, skill listed |
-| GitHub Copilot CLI | startup hook | install and listing, in tests |
-| Codex CLI | startup hook (you approve it once) | skill discovered |
-| Gemini CLI | extension hook | extension validates, skill listed |
-| opencode | instruction in `AGENTS.md` | live with a DeepSeek model |
-| DeepSeek Harness | instruction in `~/.dsh/AGENTS.md` | live, headless |
-| Kilo Code | instruction in `~/.config/kilo/AGENTS.md` | skill listed |
-| Anything else | instruction in `AGENTS.md` | not tested |
+| Claude Code | runs a check by itself at start | yes: check ran, skill listed |
+| GitHub Copilot CLI | runs a check by itself at start | install tested; not run live |
+| Codex CLI | runs a check by itself at start (you allow it once) | skill found; check not run live |
+| Gemini CLI | runs a check by itself at start | extension loads, skill listed; check not run live |
+| opencode | one line in its instructions file | yes, with a DeepSeek model |
+| DeepSeek Harness | one line in its instructions file | yes |
+| Kilo Code | one line in its instructions file | skill listed; line not run live |
+| Anything else | one line in its instructions file | no |
 
-Nothing is tied to one model. Where an agent has no startup hook, resuming is an instruction the model has to
-follow, which is weaker than a hook.
-
-## Where things live
-
-- Handoffs: `~/.claude/projects/<home>/memory/` for Claude Code, `~/.session-wrap/<tool>/memory/` for other tools,
-  so two tools never mix their histories. `session_wrap.py --tool <tool> check --dir` prints the folder.
-- `MEMORY.md` in that folder is the index: one `READ FIRST FOR <PROJECT> (current)` line per project.
-- The procedure the agent follows: [`WRAP.md`](skills/session-wrap/WRAP.md) (full) and
-  [`SKILL.md`](skills/session-wrap/SKILL.md) (short form; WRAP.md wins if they differ).
+Any model works. A check the tool runs by itself is stronger than a line the model has to follow.
 
 ## Limits
 
-- Saving as it goes depends on the model following the skill. The startup check is plain code with tests.
-- Private details are removed by patterns when recovering a crashed chat. Patterns miss things: read a draft
-  before you paste it anywhere public.
-- On Windows, the tests run in CI on every change, but the tools have not been run live there yet.
+- The notes during work depend on the model following the skill. The start-of-session check is plain code with tests.
+- A crash recovery removes private details by pattern, and patterns miss things. Read the draft before sharing it.
+- Windows runs the full test suite in CI on every change, but nobody has used it live on Windows yet.
 
 ## Tests
 
@@ -121,9 +141,10 @@ follow, which is weaker than a hook.
 python -m unittest discover -s tests -v
 ```
 
-One command, from the repo root, on Linux, macOS and Windows: it runs the installer, helper and animation tests,
-and the Bash hook tests where Bash is the hook's shell (Linux and macOS). CI runs it on Ubuntu and Windows with Python 3.9 and 3.13. The animations above are generated by
-`python tools/make_animations.py`, and CI checks every byte matches. See [CONTRIBUTING.md](CONTRIBUTING.md).
+One command, from the repo root, on Linux, macOS and Windows. CI runs it on every change: Ubuntu with Python 3.9,
+3.10 and 3.13, and Windows with Python 3.9 and 3.13. The pictures above are drawn by `tools/make_animations.py`
+from code alone, and CI checks every byte still matches. See [CONTRIBUTING.md](CONTRIBUTING.md) and
+[how it works](docs/how-it-works.md).
 
 ## License
 

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="260" viewBox="0 0 760 260" role="img" xml:space="preserve" aria-labelledby="t">
+<title id="t">Work saves notes as it goes; a clean wrap up or a crash both lead to a new chat that reads the handoff</title>
+<style>
+text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;font-size:15px;fill:#e6edf3;white-space:pre}
+.dim{fill:#8b949e}.good{fill:#3fb950}.bad{fill:#f85149}.acc{fill:#d29922}.big{font-size:20px;font-weight:700}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;opacity:1!important}}
+@keyframes f0{0%{opacity:0}2.00%{opacity:0}5.00%{opacity:1}94.00%{opacity:1}97.00%{opacity:0}100%{opacity:0}}
+.f0{opacity:0;animation:f0 10.0s linear infinite}
+@keyframes f1{0%{opacity:0}12.00%{opacity:0}15.00%{opacity:1}94.00%{opacity:1}97.00%{opacity:0}100%{opacity:0}}
+.f1{opacity:0;animation:f1 10.0s linear infinite}
+@keyframes f2{0%{opacity:0}22.00%{opacity:0}25.00%{opacity:1}94.00%{opacity:1}97.00%{opacity:0}100%{opacity:0}}
+.f2{opacity:0;animation:f2 10.0s linear infinite}
+@keyframes f3{0%{opacity:0}34.00%{opacity:0}37.00%{opacity:1}94.00%{opacity:1}97.00%{opacity:0}100%{opacity:0}}
+.f3{opacity:0;animation:f3 10.0s linear infinite}
+@keyframes f4{0%{opacity:0}46.00%{opacity:0}49.00%{opacity:1}94.00%{opacity:1}97.00%{opacity:0}100%{opacity:0}}
+.f4{opacity:0;animation:f4 10.0s linear infinite}
+@keyframes f5{0%{opacity:0}58.00%{opacity:0}61.00%{opacity:1}94.00%{opacity:1}97.00%{opacity:0}100%{opacity:0}}
+.f5{opacity:0;animation:f5 10.0s linear infinite}
+</style>
+<rect width="760" height="260" rx="12" fill="#0d1117"/>
+<defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8b949e"/></marker></defs>
+<g class="f0">
+<rect x="24" y="98" width="150" height="62" rx="10" fill="#161b22" stroke="#e6edf3" stroke-width="2"/>
+<text x="38" y="124">You + agent</text>
+<text x="38" y="146" class="dim">working</text>
+</g>
+<g class="f1">
+<path d="M176 129L214 129" stroke="#8b949e" stroke-width="2.5" fill="none" marker-end="url(#h)"/>
+<rect x="216" y="98" width="170" height="62" rx="10" fill="#161b22" stroke="#d29922" stroke-width="2"/>
+<text x="230" y="124">Saves notes</text>
+<text x="230" y="146" class="dim">after every step</text>
+</g>
+<g class="f2">
+<path d="M388 120L452 62" stroke="#8b949e" stroke-width="2.5" fill="none" marker-end="url(#h)"/>
+<rect x="454" y="30" width="128" height="62" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="2"/>
+<text x="468" y="56">"wrap up"</text>
+<text x="468" y="78" class="dim">clean stop</text>
+</g>
+<g class="f3">
+<path d="M388 138L452 196" stroke="#8b949e" stroke-width="2.5" fill="none" marker-end="url(#h)"/>
+<rect x="454" y="166" width="128" height="62" rx="10" fill="#161b22" stroke="#f85149" stroke-width="2"/>
+<text x="468" y="192">Crash</text>
+<text x="468" y="214" class="dim">laptop died</text>
+</g>
+<g class="f4">
+<path d="M584 62L610 112" stroke="#8b949e" stroke-width="2.5" fill="none" marker-end="url(#h)"/>
+<path d="M584 196L610 146" stroke="#8b949e" stroke-width="2.5" fill="none" marker-end="url(#h)"/>
+</g>
+<g class="f5">
+<rect x="612" y="98" width="136" height="62" rx="10" fill="#161b22" stroke="#3fb950" stroke-width="2"/>
+<text x="626" y="124">New chat</text>
+<text x="626" y="146" class="dim">reads handoff</text>
+</g>
+</svg>
