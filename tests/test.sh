@@ -23,7 +23,7 @@ check "empty is silent" "x$out" "x" 1
 # 2. --dir prints the memory dir; default is derived from HOME
 check "--dir honours override" "$(run "$T/elsewhere" --dir)" "$M" 1
 mkdir -p "$T/hc/.claude" "$T/hn"
-check "--dir default with ~/.claude" "$(SESSION_WRAP_MEM= HOME="$T/hc" bash "$HOOK" --dir)" "$T/hc/.claude/projects/$(printf %s "$T/hc" | tr / -)/memory" 1
+check "--dir default with ~/.claude" "$(SESSION_WRAP_MEM= HOME="$T/hc" bash "$HOOK" --dir)" "$T/hc/.claude/projects/$(printf %s "$T/hc" | sed 's/[^A-Za-z0-9]/-/g')/memory" 1
 check "--dir default without ~/.claude" "$(SESSION_WRAP_MEM= HOME="$T/hn" bash "$HOOK" --dir)" "$T/hn/.session-wrap/memory" 1
 
 # 3. pointers: live lines shown for every project, superseded hidden
@@ -102,14 +102,26 @@ check "--json wraps as hook JSON" "$gout" '{"hookSpecificOutput":{"hookEventName
 check "--json is one line" "$(printf '%s\n' "$gout" | wc -l | tr -d ' ')" "1" 1
 [ -z "$(SESSION_WRAP_MEM="$T/none" bash "$HOOK" --json)" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --json silent when empty"; }
 
-# 11. the memory-dir one-liner in the skill agrees with the hook
-oneliner="$(grep -o 'echo "${SESSION_WRAP_MEM:-[^`]*' "$ROOT/skills/session-wrap/SKILL.md")"
-check "skill carries the memory-dir one-liner" "$oneliner" "session-wrap/memory" 1
+# 11. the hook and the helper's `paths` agree on the memory dir
+SW="$ROOT/skills/session-wrap/bin/session_wrap.py"
 for h in "$T/hc" "$T/hn"; do
-  [ "$(SESSION_WRAP_MEM= HOME="$h" bash -c "$oneliner")" = "$(SESSION_WRAP_MEM= HOME="$h" bash "$HOOK" --dir)" ] \
-    && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: one-liner equals --dir ($h)"; }
+  p="$(SESSION_WRAP_MEM= HOME="$h" python3 "$SW" paths --project x | sed -n 's/.*"memory_dir": "\([^"]*\)".*/\1/p')"
+  [ -n "$p" ] && [ "$p" = "$(SESSION_WRAP_MEM= HOME="$h" bash "$HOOK" --dir)" ] \
+    && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: paths equals --dir ($h)"; }
 done
-[ "$(SESSION_WRAP_MEM=/x/y bash -c "$oneliner")" = "/x/y" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: one-liner honours override"; }
+[ "$(SESSION_WRAP_MEM=/x/y bash "$HOOK" --dir)" = "/x/y" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --dir honours override"; }
+
+# 12. the Python the hook runs: SESSION_WRAP_PYTHON wins; a broken one falls back; none at all is silent
+PYREAL="$(command -v python3 || command -v python)"
+mkdir -p "$T/py dir" "$T/nopy"
+ln -s "$PYREAL" "$T/py dir/my python"
+for t in dirname sh; do w="$(command -v "$t")" && ln -sf "$w" "$T/nopy/$t"; done
+check "SESSION_WRAP_PYTHON with a space, no python on PATH" \
+  "$(PATH="$T/nopy" SESSION_WRAP_PYTHON="$T/py dir/my python" CLAUDE_PROJECT_DIR="$T/elsewhere" "$BASH" "$HOOK")" "alpha state" 1
+check "broken SESSION_WRAP_PYTHON falls back to PATH" \
+  "$(SESSION_WRAP_PYTHON="$T/missing" CLAUDE_PROJECT_DIR="$T/elsewhere" bash "$HOOK")" "alpha state" 1
+out="$(PATH="$T/nopy" CLAUDE_PROJECT_DIR="$T/elsewhere" "$BASH" "$HOOK" 2>&1)"; rc=$?
+[ -z "$out" ] && [ "$rc" = 0 ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: no python is silent ($rc: $out)"; }
 
 echo "passed $pass, failed $fail"
 [ "$fail" = 0 ]

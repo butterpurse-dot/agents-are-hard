@@ -1,0 +1,5 @@
+# LF everywhere, on every OS: the Bash hook breaks with CRLF, and the generated animations must stay byte-identical.
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.zip binary

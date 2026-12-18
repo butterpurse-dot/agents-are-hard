@@ -1,12 +1,12 @@
 {
-  "name": "crashproof-handoff",
+  "name": "agents-are-hard",
   "owner": {
     "name": "butterpurse-dot"
   },
   "plugins": [
     {
-      "name": "crashproof-handoff",
-      "description": "Session-wrap skill and SessionStart resume hook: handoff chain, heartbeats, crash detection.",
+      "name": "agents-are-hard",
+      "description": "Clean handoffs between sessions for any AI coding agent: wrap up on demand, resume after a crash.",
       "source": "./",
       "category": "productivity"
     }
