@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="260" viewBox="0 0 760 260" role="img" xml:space="preserve" aria-labelledby="t">
-<title id="t">A long agent session crashes; the next one resumes from the savepoint</title>
+<title id="t">A long agent session crashes; the next one resumes from the handoff</title>
 <style>
 text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;font-size:15px;fill:#e6edf3;white-space:pre}
 .dim{fill:#8b949e}.good{fill:#3fb950}.bad{fill:#f85149}.acc{fill:#d29922}.big{font-size:20px;font-weight:700}
@@ -29,7 +29,7 @@ text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono
 <text x="40" y="200" class="bad">Everything it knew: gone.</text>
 </g>
 <g class="s3">
-<text x="40" y="60" class="big good">With a savepoint</text>
+<text x="40" y="60" class="big good">With agents-are-hard</text>
 <text x="40" y="100">It saved as it went. The new session reads that first:</text>
 <text x="56" y="140" class="acc">RESUME POINTERS</text>
 <text x="56" y="164">- SHOP: fix in review, tests green, step 7 of 9</text>

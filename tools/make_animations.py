@@ -58,14 +58,14 @@ def story():
           text(40, 100, "The terminal dies. The context window is gone.") +
           text(40, 140, "New session: \"Hi! How can I help you today?\"", "dim") +
           text(40, 200, "Everything it knew: gone.", "bad"))
-    s3 = (text(40, 60, "With a savepoint", "big good") +
+    s3 = (text(40, 60, "With agents-are-hard", "big good") +
           text(40, 100, "It saved as it went. The new session reads that first:") +
           text(56, 140, "RESUME POINTERS", "acc") +
           text(56, 164, "- SHOP: fix in review, tests green, step 7 of 9") +
           text(56, 188, "- rule: never touch the payments table") +
           text(40, 228, "\"Picking up at step 7.\"", "good"))
     body = ('<g class="s1">\n%s</g>\n<g class="s2">\n%s</g>\n<g class="s3">\n%s</g>\n' % (s1, s2, s3))
-    return frame("A long agent session crashes; the next one resumes from the savepoint", body, css)
+    return frame("A long agent session crashes; the next one resumes from the handoff", body, css)
 
 
 def terminal():

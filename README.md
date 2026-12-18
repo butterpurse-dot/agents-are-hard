@@ -1,10 +1,10 @@
-# agent-savepoint
+# agents-are-hard
 
 **Clean handoffs between sessions, for any AI coding agent.** Say "wrap up" and the next session starts from a
 checked handoff. If a session crashes or runs out of room instead, it already saved as it went, so the next one still
 picks up where it left off instead of starting from "Hi! How can I help you today?"
 
-![A long agent session crashes; the next one resumes from the savepoint](docs/assets/story.svg)
+![A long agent session crashes; the next one resumes from the handoff](docs/assets/story.svg)
 
 ## The story you already know
 
@@ -12,7 +12,7 @@ You spend three hours with an agent. It learns the bug, the branch, the half-don
 it never to touch. Then the laptop sleeps, the terminal dies, or the context fills up. The new session knows nothing.
 You explain it all again, and it still forgets the rule that mattered.
 
-Games solved this decades ago with save points. This gives your agent one.
+Games solved this decades ago with save points. This gives your agent one, and a proper handover when you stop.
 
 ## What it does
 
@@ -36,8 +36,8 @@ Pick one way per tool, or the skill shows up twice.
 **Any OS, for Claude Code, Copilot CLI and Codex (needs Python 3.9 or newer, no Bash):**
 
 ```
-git clone https://github.com/butterpurse-dot/agent-savepoint.git
-cd agent-savepoint
+git clone https://github.com/butterpurse-dot/agents-are-hard.git
+cd agents-are-hard
 python install.py                    # where python is not Python 3, use python3 (Windows: py -3)
 python install.py --startup-check    # optional: check for handoffs at the start of every session
 ```
@@ -49,14 +49,14 @@ Running it again upgrades; anything it replaces is backed up first to `~/.sessio
 **Claude Code plugin:**
 
 ```
-/plugin marketplace add butterpurse-dot/agent-savepoint
-/plugin install agent-savepoint@agent-savepoint
+/plugin marketplace add butterpurse-dot/agents-are-hard
+/plugin install agents-are-hard@agents-are-hard
 ```
 
 **Gemini CLI extension:**
 
 ```
-gemini extensions install https://github.com/butterpurse-dot/agent-savepoint
+gemini extensions install https://github.com/butterpurse-dot/agents-are-hard
 ```
 
 **opencode, Kilo Code, DeepSeek Harness or any agent that reads `AGENTS.md`** (from the clone above):
@@ -75,7 +75,7 @@ above.
 ## Use
 
 - **End of a session:** say "wrap up" (or `/session-wrap`). Paste the prompt it prints into a new chat.
-- **Start of a session:** nothing to do. The startup check, or your agent's instructions, show the savepoints.
+- **Start of a session:** nothing to do. The startup check, or your agent's instructions, show the handoffs to read.
 - **A chat crashed:** export it and run
   `python ~/.agents/skills/session-wrap/bin/session_wrap.py --tool claude recover --project <name> --export <file>`.
   It reads only that file, strips private details and saves a draft marked UNVERIFIED for you to review.

@@ -1,4 +1,4 @@
-"""The repo is public: no personal paths or addresses, and every name and link says agent-savepoint."""
+"""The repo is public: no personal paths or addresses, and every name and link says agents-are-hard."""
 import json
 import os
 import re
@@ -9,8 +9,8 @@ import shutil
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NAME = "agent-savepoint"
-URL = "https://github.com/butterpurse-dot/agent-savepoint"
+NAME = "agents-are-hard"
+URL = "https://github.com/butterpurse-dot/agents-are-hard"
 PLACEHOLDERS = {"alice", "you", "u", "x", "y"}
 SKIP_DIRS = {".git", "__pycache__"}
 

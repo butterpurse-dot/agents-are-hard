@@ -1,12 +1,12 @@
 {
-  "name": "agent-savepoint",
+  "name": "agents-are-hard",
   "owner": {
     "name": "butterpurse-dot"
   },
   "plugins": [
     {
-      "name": "agent-savepoint",
-      "description": "Savepoints for AI coding agents: save a verified handoff, resume the next session from it, spot sessions that died.",
+      "name": "agents-are-hard",
+      "description": "Clean handoffs between sessions for any AI coding agent: wrap up on demand, resume after a crash.",
       "source": "./",
       "category": "productivity"
     }

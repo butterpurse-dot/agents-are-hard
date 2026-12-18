@@ -241,8 +241,8 @@ class Installer:
                 text = handle.read()
         except OSError:
             return None
-        # crashproof-handoff is the plugin's name before the rename to agent-savepoint
-        return next((name for name in ("agent-savepoint", "crashproof-handoff") if name in text), None)
+        # crashproof-handoff is the plugin's name before the rename to agents-are-hard
+        return next((name for name in ("agents-are-hard", "crashproof-handoff") if name in text), None)
 
 
 IO_REPARSE_TAG_MOUNT_POINT = 0xA0000003
