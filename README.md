@@ -111,8 +111,47 @@ settings for you.
 - **A chat crashed:** export it and ask the agent to recover it. You get a draft marked UNVERIFIED to check first.
   [How it works](docs/how-it-works.md) has the command.
 
-Nothing is started, closed or sent anywhere unless you turn on automatic mode (see
-[how it works](docs/how-it-works.md#automatic-mode)).
+Nothing is started, closed or sent anywhere unless you turn on hands-free mode.
+
+## Hands-free mode: no copy and paste
+
+Turn it on and a wrap does the rest: it writes the handoff, starts the next session with the prompt already typed
+in, checks the new session is running, and then archives the old one. You never open or type into the new chat.
+
+Put this in `~/.config/session-wrap/config.json` (the full example is
+[`config.example.json`](skills/session-wrap/config.example.json)):
+
+```json
+{
+  "mode": "auto",
+  "successor": {"harness": "claude-rc", "permission_mode": "default", "max_gen": 5},
+  "auto_wrap": {"pct": 70, "window_tokens": 200000}
+}
+```
+
+- **When it wraps:** when you say "wrap up", when the agent's own work is done, or when the chat is 70% full
+  (`pct` of `window_tokens`; set that to your model's limit). The 70% check needs one more hook, the
+  `autowrap-check` line in [how it works](docs/how-it-works.md#hands-free-mode).
+- **Permissions:** the new session starts with the `permission_mode` you set, nothing more. `default` asks you
+  before risky steps; change it only if you mean to.
+
+**Which tools can do it:**
+
+| Where you work | Starts the next session | Archives the old one |
+|---|---|---|
+| Claude desktop app | yes | yes |
+| Claude Code with Remote Control | yes, after a one-time setup (WRAP.md, "Adapter: claude-rc") | yes |
+| Codex, opencode or any other command-line agent | yes (`"harness": "command"`) | no: it tells you to close the old one |
+| Claude Code in a plain terminal, Copilot | no | no: you get the prompt to paste, as without this mode |
+
+**Brakes built in:**
+
+- **A chain stops by itself.** At most `max_gen` sessions in a row (5 unless you change it), and a session that
+  changed nothing does not start another.
+- **No session for nothing.** If only you can do what is left (a payment, a login), it stops and tells you.
+- **No doubles.** The same next session is never started twice within an hour.
+- **One switch per project.** `"projects": {"shop": {"successor": {"enabled": false}}}` turns it off for one project.
+- **Typos fail loudly.** An unknown setting is an error, so a typo never leaves it running by accident.
 
 ## Works with
 

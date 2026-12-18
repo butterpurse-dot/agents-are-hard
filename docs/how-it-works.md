@@ -40,7 +40,22 @@ python ~/.agents/skills/session-wrap/bin/session_wrap.py --tool claude recover -
 It reads only that file, removes keys, tokens, emails and home paths, and saves a new draft marked UNVERIFIED.
 Your current handoff is never replaced. Read the draft before you copy anything from it.
 
-## Automatic mode
+## Hands-free mode
 
-Off by default. With `"mode": "auto"` in `~/.config/session-wrap/config.json`, a wrap also starts the next session
-by itself and archives the old one. See WRAP.md.
+Off by default; the README shows how to turn it on and which tools support it. Two details live here.
+
+**The 70% check.** Claude Code tells the skill how full the chat is only through a hook. Add this to
+`~/.claude/settings.json` under `hooks`, for both `PostToolUse` and `UserPromptSubmit`
+(Windows: `py -3` in place of `python3`):
+
+```json
+{"hooks": [{"type": "command", "command": "python3 ~/.agents/skills/session-wrap/bin/session_wrap.py autowrap-check"}]}
+```
+
+It does nothing unless `"mode": "auto"` is set, and it fires once per session.
+
+**Other command-line agents.** `"harness": "command"` starts any agent you name, with `{prompt}` replaced by the
+resume prompt, for example `"command": ["codex", "exec", "{prompt}"]`. It refuses `claude` there: Claude sessions are
+started through Remote Control or the desktop app, so they can be archived and stay out of each other's way.
+
+Everything else, step by step, is in [WRAP.md](../skills/session-wrap/WRAP.md) (sections 4 and 5).

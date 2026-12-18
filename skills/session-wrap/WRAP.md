@@ -45,7 +45,7 @@ Review it with the user; copy only what you verified into the handoff, then reta
 ```json
 {
   "mode": "auto",
-  "successor": {"enabled": true, "harness": "claude-rc", "permission_mode": "bypassPermissions", "max_gen": 5},
+  "successor": {"enabled": true, "harness": "claude-rc", "permission_mode": "default", "max_gen": 5},
   "projects": {"pma": {"successor": {"enabled": false}}}
 }
 ```
