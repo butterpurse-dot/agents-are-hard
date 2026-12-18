@@ -238,9 +238,11 @@ class Installer:
         path = os.path.join(self.home, ".claude", "plugins", "installed_plugins.json")
         try:
             with open(path, "r", encoding="utf-8") as handle:
-                return "crashproof-handoff" in handle.read()
+                text = handle.read()
         except OSError:
-            return False
+            return None
+        # crashproof-handoff is the plugin's name before the rename to agent-savepoint
+        return next((name for name in ("agent-savepoint", "crashproof-handoff") if name in text), None)
 
 
 IO_REPARSE_TAG_MOUNT_POINT = 0xA0000003
@@ -365,9 +367,10 @@ def main(argv=None):
     print("session-wrap installed: %s" % inst.canonical)
     for tool, count in (inst.listings().items() if not args.dry_run else ()):
         print("  %-38s lists it %d time(s)%s" % (tool, count, "" if count == 1 else "  <-- check"))
-    if inst.plugin_installed():
-        print("  WARN the crashproof-handoff Claude plugin is also installed: Claude Code would list the skill twice."
-              " Remove one (claude plugin uninstall crashproof-handoff, or re-run with --no-claude).")
+    plugin = inst.plugin_installed()
+    if plugin:
+        print("  WARN the %s Claude plugin is also installed: Claude Code would list the skill twice."
+              " Remove one (claude plugin uninstall %s, or re-run with --no-claude)." % (plugin, plugin))
     print("Mode: %s%s" % (mode, " (from %s)" % cfg_path if cfg_path else " (default; no config file)"))
     if mode == "on-demand":
         print("  Say 'wrap up' or /session-wrap: it saves a handoff and prints the prompt for your next chat."

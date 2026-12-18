@@ -755,8 +755,11 @@ class TaskTitleTest(unittest.TestCase):
         import re, subprocess, sys, tempfile, json as _j
         with tempfile.TemporaryDirectory() as d:
             cfg = os.path.join(d, "c.json"); pf = os.path.join(d, "p.txt")
-            open(cfg, "w").write(_j.dumps({"successor": {"enabled": True, "harness": "claude-rc", "permission_mode": "bypassPermissions", "max_gen": 5}}))
-            open(pf, "w").write("Resume foo.")
+            with open(cfg, "w") as handle:
+                handle.write(_j.dumps({"successor": {"enabled": True, "harness": "claude-rc",
+                                                     "permission_mode": "bypassPermissions", "max_gen": 5}}))
+            with open(pf, "w") as handle:
+                handle.write("Resume foo.")
             env = dict(os.environ, SESSION_WRAP_CONFIG=cfg)
             out = subprocess.run([sys.executable, os.path.join(ROOT, SCRIPT), "successor", "--project", "foo", "--prompt-file", pf, "--gen", "2",
                                   "--parent", "local_x", "--task", "  host-a   reboot proof "], capture_output=True, text=True, env=env)

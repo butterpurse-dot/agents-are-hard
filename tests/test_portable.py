@@ -1,6 +1,6 @@
 """Portable session-wrap: install, upgrade, single listing, save/resume, crash recovery, ZIP. Fake data only.
 
-Run from the repo root:  python3 -m unittest discover -s tests -p "test_*.py" -v
+Run from the repo root (runs every suite):  python -m unittest discover -s tests -v
 Every run uses a temp HOME and a PATH with no bash and no git, so nothing here needs Bash.
 """
 import hashlib

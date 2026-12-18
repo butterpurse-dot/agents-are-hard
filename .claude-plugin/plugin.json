@@ -1,13 +1,19 @@
 {
-  "name": "crashproof-handoff",
+  "name": "agent-savepoint",
   "version": "1.3.0",
-  "description": "Session-wrap skill and SessionStart hook for people running several long-lived projects: dated handoff chain, one read-first pointer per project, mid-session heartbeats, and a warning when a session ended without wrapping.",
+  "description": "Savepoints for AI coding agents: when a session crashes or fills up, the next one picks up where it left off. Works with Claude Code, Copilot, Codex, Gemini CLI, opencode and any AGENTS.md agent.",
   "author": {
     "name": "butterpurse-dot",
     "url": "https://github.com/butterpurse-dot"
   },
-  "homepage": "https://github.com/butterpurse-dot/claude-code-crashproof-handoff",
-  "repository": "https://github.com/butterpurse-dot/claude-code-crashproof-handoff",
+  "homepage": "https://github.com/butterpurse-dot/agent-savepoint",
+  "repository": "https://github.com/butterpurse-dot/agent-savepoint",
   "license": "MIT",
-  "keywords": ["session-handoff", "context-management", "hooks", "skills"]
+  "keywords": [
+    "session-handoff",
+    "context-management",
+    "hooks",
+    "skills",
+    "savepoint"
+  ]
 }

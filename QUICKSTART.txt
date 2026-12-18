@@ -45,5 +45,5 @@ KNOWN LIMITS
     confirmed. If it does not list the skill, copy the folder there (and then Copilot CLI lists it twice).
   - VS Code's older Local agent harness also reads ~/.claude/skills and ~/.agents/skills and shows a same-name
     skill from each folder: it will likely list session-wrap twice (not run live).
-  - Windows was not tested on a real Windows machine: the tests run with no Bash on the PATH on Linux.
+  - Windows: the tests run in CI on Windows on every change; the tools have not been run live there yet.
   - Recovery reads Claude Code .jsonl transcripts and VS Code chat exports only.

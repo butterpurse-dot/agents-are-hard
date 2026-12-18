@@ -31,3 +31,5 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Run every test suite
         run: python -m unittest discover -s tests -v
+      - name: Animations regenerate byte-identical
+        run: python tools/make_animations.py --check

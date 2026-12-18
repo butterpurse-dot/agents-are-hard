@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="260" viewBox="0 0 760 260" role="img" aria-labelledby="t">
+<title id="t">Saying wrap up saves, indexes and verifies a handoff; the next chat resumes from it</title>
+<style>
+text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;font-size:15px;fill:#e6edf3;white-space:pre}
+.dim{fill:#8b949e}.good{fill:#3fb950}.bad{fill:#f85149}.acc{fill:#d29922}.big{font-size:20px;font-weight:700}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;opacity:1!important}}
+@keyframes l0{0%{opacity:0}3.33%{opacity:0}5.83%{opacity:1}94.17%{opacity:1}96.67%{opacity:0}100%{opacity:0}}
+.l0{opacity:0;animation:l0 12.0s linear infinite}
+@keyframes l1{0%{opacity:0}10.83%{opacity:0}13.33%{opacity:1}94.17%{opacity:1}96.67%{opacity:0}100%{opacity:0}}
+.l1{opacity:0;animation:l1 12.0s linear infinite}
+@keyframes l2{0%{opacity:0}18.33%{opacity:0}20.83%{opacity:1}94.17%{opacity:1}96.67%{opacity:0}100%{opacity:0}}
+.l2{opacity:0;animation:l2 12.0s linear infinite}
+@keyframes l3{0%{opacity:0}25.83%{opacity:0}28.33%{opacity:1}94.17%{opacity:1}96.67%{opacity:0}100%{opacity:0}}
+.l3{opacity:0;animation:l3 12.0s linear infinite}
+@keyframes l4{0%{opacity:0}33.33%{opacity:0}35.83%{opacity:1}94.17%{opacity:1}96.67%{opacity:0}100%{opacity:0}}
+.l4{opacity:0;animation:l4 12.0s linear infinite}
+@keyframes l6{0%{opacity:0}48.33%{opacity:0}50.83%{opacity:1}94.17%{opacity:1}96.67%{opacity:0}100%{opacity:0}}
+.l6{opacity:0;animation:l6 12.0s linear infinite}
+@keyframes l7{0%{opacity:0}55.83%{opacity:0}58.33%{opacity:1}94.17%{opacity:1}96.67%{opacity:0}100%{opacity:0}}
+.l7{opacity:0;animation:l7 12.0s linear infinite}
+@keyframes l8{0%{opacity:0}63.33%{opacity:0}65.83%{opacity:1}94.17%{opacity:1}96.67%{opacity:0}100%{opacity:0}}
+.l8{opacity:0;animation:l8 12.0s linear infinite}
+</style>
+<rect width="760" height="260" rx="12" fill="#0d1117"/>
+<g class="l0"><text x="32" y="40" class="acc">&gt; wrap up</text></g>
+<g class="l1"><text x="32" y="64" class="good">  saved      project_shop_handoff_20260302.md</text></g>
+<g class="l2"><text x="32" y="88" class="good">  indexed    READ FIRST FOR SHOP (current)</text></g>
+<g class="l3"><text x="32" y="112" class="good">  verified   6 sections, no loose ends</text></g>
+<g class="l4"><text x="32" y="136">  next chat  paste the prompt below</text></g>
+<g class="l6"><text x="32" y="184" class="dim">--- new chat, any folder, any agent ---</text></g>
+<g class="l7"><text x="32" y="208">  Resume shop. Read the handoff first.</text></g>
+<g class="l8"><text x="32" y="232" class="acc">  RESUME POINTERS: SHOP -&gt; read before working</text></g>
+</svg>

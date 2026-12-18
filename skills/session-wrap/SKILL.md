@@ -5,7 +5,8 @@ description: Save a verified handoff for this session and give the user the prom
 
 # Session Wrap
 
-The full procedure is `WRAP.md` in this skill's folder; this page is the short form.
+WRAP.md is the full procedure and wins over SKILL.md where the two differ; this page is its short form (both are in
+this skill's folder).
 The helper is `bin/session_wrap.py` in the same folder (Python 3.9+, standard library only). Below, `SW` means:
 
     python3 "<this skill's folder>/bin/session_wrap.py" --tool <tool>        (Windows: python or py -3)

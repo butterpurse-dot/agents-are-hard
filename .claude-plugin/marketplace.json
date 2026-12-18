@@ -1,12 +1,12 @@
 {
-  "name": "crashproof-handoff",
+  "name": "agent-savepoint",
   "owner": {
     "name": "butterpurse-dot"
   },
   "plugins": [
     {
-      "name": "crashproof-handoff",
-      "description": "Session-wrap skill and SessionStart resume hook: handoff chain, heartbeats, crash detection.",
+      "name": "agent-savepoint",
+      "description": "Savepoints for AI coding agents: save a verified handoff, resume the next session from it, spot sessions that died.",
       "source": "./",
       "category": "productivity"
     }
