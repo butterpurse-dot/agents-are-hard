@@ -8,7 +8,8 @@ import os
 import runpy
 import sys
 
-CANDIDATES = [os.path.join(os.path.expanduser("~"), d, "skills", "session-wrap", "bin", "session_wrap.py")
+HOME = os.environ.get("HOME") or os.environ.get("USERPROFILE") or os.path.expanduser("~")  # as session_wrap.py
+CANDIDATES = [os.path.join(HOME, d, "skills", "session-wrap", "bin", "session_wrap.py")
               for d in (".agents", ".claude")]
 TARGET = next((c for c in CANDIDATES if os.path.isfile(c)), CANDIDATES[-1])
 

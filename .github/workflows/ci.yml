@@ -21,9 +21,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        # 3.9: the oldest supported Python, which has no os.path.isjunction; 3.13: the newest.
-        python: ["3.9", "3.13"]
+        # 3.9 is the oldest supported Python and, like 3.10 and 3.11, has no os.path.isjunction; 3.13 is the newest.
+        # ubuntu-latest no longer ships 3.9, so the 3.9 Linux run uses ubuntu-24.04.
+        include:
+          - {os: ubuntu-latest, python: "3.10"}
+          - {os: ubuntu-latest, python: "3.13"}
+          - {os: ubuntu-24.04, python: "3.9"}
+          - {os: windows-latest, python: "3.9"}
+          - {os: windows-latest, python: "3.13"}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0

@@ -140,11 +140,18 @@ def _home(env):
     return env.get("HOME") or env.get("USERPROFILE") or os.path.expanduser("~")
 
 
+def _expand(raw, env):
+    """~ means the same home as _home(env) on every OS (os.path.expanduser ignores HOME on Windows)."""
+    if raw == "~" or raw.startswith(("~/", "~\\")):
+        raw = _home(env) + raw[1:]
+    return os.path.abspath(os.path.expanduser(raw))
+
+
 def config_path(env):
     raw = env.get("SESSION_WRAP_CONFIG")
     if not raw:
         raw = os.path.join(_home(env), ".config", "session-wrap", "config.json")
-    return os.path.abspath(os.path.expanduser(raw))
+    return _expand(raw, env)
 
 
 def load_config(env):
@@ -198,7 +205,7 @@ def resolve_memory_dir(cfg, env):
     tools' saved histories are never combined unless the user points them at one dir."""
     configured = env.get("SESSION_WRAP_MEM") or cfg.get("memory_dir")
     if configured:
-        return os.path.abspath(os.path.expanduser(configured))
+        return _expand(configured, env)
     home = _home(env)
     tool = env.get("SESSION_WRAP_TOOL", "")
     if tool == "claude" or (not tool and os.path.isdir(os.path.join(home, ".claude"))):
@@ -513,7 +520,7 @@ def cmd_successor(opts, cfg, env):
                 stdin=subprocess.DEVNULL,
                 stdout=handle,
                 stderr=subprocess.STDOUT,
-                start_new_session=True,
+                **_detached(),
             )
     except OSError as exc:
         raise CliError("session-wrap: cannot start %s: %s" % (argv[0], exc))
@@ -525,6 +532,15 @@ def cmd_successor(opts, cfg, env):
         )
     )
     return 0
+
+
+def _detached():
+    """Popen options that let the successor outlive this process: a new session on POSIX; on Windows (where
+    start_new_session does nothing) a new process group with no console."""
+    if os.name == "nt":
+        return {"creationflags": getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+                | getattr(subprocess, "DETACHED_PROCESS", 0x8)}
+    return {"start_new_session": True}
 
 
 # --------------------------------------------------------------------------- #
@@ -923,7 +939,7 @@ def _recover(opts, cfg, env, src_key, verb):
     for flag in ("tag", "hook"):
         if flag in opts:
             raise CliError("session-wrap: the draft is unverified, so it is never tagged; review it, then use retag")
-    src = os.path.abspath(os.path.expanduser(opts[src_key]))
+    src = _expand(opts[src_key], env)
     if not os.path.isfile(src):
         raise CliError("session-wrap: export not found: %s" % src)
     try:
@@ -937,13 +953,13 @@ def _recover(opts, cfg, env, src_key, verb):
     answers = [redact(t, env)[:ASSISTANT_CUT] for t in answers]
     now = datetime.datetime.now()
     mem = resolve_memory_dir(cfg, env)
-    repos = [os.path.expanduser(r) for r in opts.get("repo", [])]
+    repos = [_expand(r, env) for r in opts.get("repo", [])]
     text = redact(_draft_text(project, now.strftime("%Y-%m-%d %H:%M"), fmt, os.path.basename(src), info,
                               prompts, answers, repos), env)
     out = opts.get("out")
     try:
         if out is not None:
-            out = os.path.abspath(os.path.expanduser(out))
+            out = _expand(out, env)
             if os.path.exists(out):
                 raise CliError("session-wrap: %s exists; a draft never replaces a file" % out)
             _write_new(out, text)
@@ -1178,7 +1194,7 @@ POINTER_BEGIN = "<!-- session-wrap:begin -->"
 POINTER_END = "<!-- session-wrap:end -->"
 POINTER_BLOCK = (POINTER_BEGIN + "\nSession wrap (any model): at session end, at high context, or when asked to wrap up, save "
                  "context or hand off, follow ~/.agents/skills/session-wrap/WRAP.md.\n" + POINTER_END + "\n")
-POINTER_RE = re.compile(re.escape(POINTER_BEGIN) + r".*?" + re.escape(POINTER_END) + r"\n?", re.S)
+POINTER_RE = re.compile(re.escape(POINTER_BEGIN) + r".*?" + re.escape(POINTER_END) + r"(?:\r?\n)?", re.S)
 
 
 def cmd_pointers(env):
@@ -1192,10 +1208,12 @@ def cmd_pointers(env):
             continue
         with open(path, "r", encoding="utf-8", newline="") as handle:
             text = handle.read()
+        eol = "\r\n" if "\r\n" in text else "\n"  # keep the file's own line ends
+        block = POINTER_BLOCK.replace("\n", eol)
         if POINTER_RE.search(text):
-            new = POINTER_RE.sub(lambda _m: POINTER_BLOCK, text, count=1)
+            new = POINTER_RE.sub(lambda _m: block, text, count=1)
         else:
-            new = text + ("" if text.endswith("\n") or not text else "\n") + POINTER_BLOCK
+            new = text + ("" if text.endswith("\n") or not text else eol) + block
         if new == text:
             print("OK %s" % rel)
         else:

@@ -167,7 +167,7 @@ class TestPaths(Base):
             data = json.loads(proc.stdout)
             self.assertEqual(
                 data["memory_dir"],
-                os.path.join(home, ".claude", "projects", slug, "memory"),
+                os.path.join(os.path.abspath(home), ".claude", "projects", slug, "memory"),
             )
 
     def test_memory_dir_override_with_tilde(self):
@@ -625,6 +625,20 @@ class PointerTests(Base):
         self.assertTrue(after.endswith("<!-- session-wrap:end -->\nbottom\n"), after)
         self.assertNotIn("old text", after)
 
+    def test_crlf_file_keeps_crlf_and_gains_no_blank_line(self):
+        path = os.path.join(self.home, ".gemini", "GEMINI.md")
+        os.makedirs(os.path.dirname(path))
+        before = "top\r\n<!-- session-wrap:begin -->\r\nold\r\n<!-- session-wrap:end -->\r\nbottom\r\n"
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            handle.write(before)
+        for _ in range(2):
+            self.run_cli("pointers")
+            with open(path, encoding="utf-8", newline="") as handle:
+                after = handle.read()
+            self.assertTrue(after.endswith("<!-- session-wrap:end -->\r\nbottom\r\n"), repr(after))
+            self.assertNotIn("old", after)
+            self.assertEqual(after.count("\n"), after.count("\r\n"), repr(after))
+
     def test_rejects_arguments(self):
         self.assertEqual(self.run_cli("pointers", "x").returncode, 2)
 
@@ -688,7 +702,10 @@ class GateTests(Base):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             out = json.loads(proc.stdout)
             self.assertEqual(list(out.keys()), sorted(out.keys()))
-            self.assertEqual(os.getsid(out["pid"]), out["pid"])
+            if hasattr(os, "getsid"):  # POSIX: its own session, so it outlives the wrapping session
+                self.assertEqual(os.getsid(out["pid"]), out["pid"])
+            else:  # Windows: still running after the CLI that started it has exited
+                self.assertTrue(_alive(out["pid"]), out)
             os.kill(out["pid"], 15)
 
     def test_json_outputs_sorted_and_missing_exe_named(self):
@@ -750,6 +767,17 @@ class GateTests(Base):
         self.assertEqual(bad.returncode, 2)
 
 
+def _alive(pid):
+    if os.name == "nt":
+        out = subprocess.run(["tasklist", "/FI", "PID eq %d" % pid, "/NH"], capture_output=True, text=True).stdout
+        return str(pid) in out
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
 class TaskTitleTest(unittest.TestCase):
     def test_task_title_is_readable_and_traceable(self):
         import re, subprocess, sys, tempfile, json as _j
@@ -768,7 +796,7 @@ class TaskTitleTest(unittest.TestCase):
 
 
 class TestShim(Base):
-    """bin/shim.py: the rule-18-allowed call form installed as ~/.local/bin/session_wrap.py."""
+    """bin/shim.py: the allow-listed call form installed as ~/.local/bin/session_wrap.py."""
 
     def setUp(self):
         super().setUp()
@@ -795,6 +823,8 @@ class TestShim(Base):
         )
         self.assertEqual(via_python.returncode, 0, via_python.stderr)
         self.assertEqual(via_python.stdout, direct.stdout)
+        if os.name == "nt":  # install.py puts the shim on Linux and macOS only; Windows runs `py -3 <path>`
+            return
         os.chmod(self.shim, 0o755)
         executable = subprocess.run(
             [self.shim, "config", "--project", "x"],

@@ -328,7 +328,8 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="print what would change, change nothing")
     args = ap.parse_args(argv)
 
-    home = os.path.expanduser("~")
+    # the same home the helper and the shim use (os.path.expanduser ignores HOME on Windows)
+    home = os.environ.get("HOME") or os.environ.get("USERPROFILE") or os.path.expanduser("~")
     inst = Installer(home, args.dry_run)
     tools = () if args.no_claude else ("claude",)
 
