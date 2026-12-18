@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Installed as ~/.local/bin/session_wrap.py by install.py (Linux/macOS).
 
-The rule-18 guard allows commands whose real path is under <tools-dir> or ~/.local/bin, so agents call the skill
-through this file. Works both as `~/.local/bin/session_wrap.py <cmd>` and `python3 ~/.local/bin/session_wrap.py <cmd>`.
+A command guard that allows only programs under ~/.local/bin (or another allow-listed folder) lets agents call the
+skill through this file. Works both as `~/.local/bin/session_wrap.py <cmd>` and `python3 ~/.local/bin/session_wrap.py <cmd>`.
 """
 import os
 import runpy

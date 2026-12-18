@@ -1,7 +1,7 @@
 """Tests for bin/session_wrap.py.
 
-Run from the repo root:
-    python3 -m unittest discover -s tests -v
+Run from the repo root (every suite) or from this skill's folder (this suite only):
+    python -m unittest discover -s tests -v
 """
 import contextlib
 import importlib.util
@@ -263,6 +263,17 @@ class TestSuccessor(Base):
             self.assertIn("environment_id <ENV>", data["spawn_request"])
             self.assertIn('tags ["successor","foo"]', data["spawn_request"])
             self.assertIn("<<< " + expected_prompt + " >>>", data["spawn_request"])
+
+    def test_handoff_as_prompt_file_uses_its_resume_prompt(self):
+        """WRAP.md §3-§4: the handoff is passed as --prompt-file; the prompt is its ## RESUME PROMPT block."""
+        self.write_config({"successor": {}})
+        handoff = self.prompt_file("# handoff\n\n## Next steps\nstate\n\n## RESUME PROMPT\n```\nResume foo.\n"
+                                   "Previous chat: claude s-1\n```\n")
+        data = json.loads(self.run_cli("successor", "--project", "foo", "--prompt-file", handoff,
+                                       "--gen", "1").stdout)
+        self.assertTrue(data["prompt"].startswith("Resume foo.\nPrevious chat: claude s-1\n\nSUCCESSOR GEN 1"),
+                        data["prompt"])
+        self.assertNotIn("## Next steps", data["prompt"])
 
     def test_parent_defaults_to_unknown(self):
         self.write_config({"successor": {}})

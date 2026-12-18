@@ -10,7 +10,7 @@
 #
 #   session-resume.sh [--dir | --json | --copilot-json]
 #
-# Needs python3 (or python). SESSION_WRAP_MEM overrides the memory dir;
+# Needs Python 3.9+ (python3, python or py -3; SESSION_WRAP_PYTHON overrides). SESSION_WRAP_MEM overrides the memory dir;
 # SESSION_WRAP_TOOL picks a tool's own memory dir. A missing helper exits 0, silent.
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 S=""
@@ -20,5 +20,12 @@ for c in "$D/../skills/session-wrap/bin/session_wrap.py" \
   [ -f "$c" ] && { S="$c"; break; }
 done
 [ -n "$S" ] || exit 0
-PY="$(command -v python3 || command -v python)" || exit 0
-exec "$PY" "$S" check "$@"
+# Use the first Python 3.9+ that actually runs. `command -v` alone is not enough: Windows ships python3.exe and
+# python.exe stubs that only open the Store, and an old python may be Python 2. SESSION_WRAP_PYTHON wins if set.
+ok() { "$@" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; }
+if [ -n "${SESSION_WRAP_PYTHON:-}" ] && ok "$SESSION_WRAP_PYTHON"; then exec "$SESSION_WRAP_PYTHON" "$S" check "$@"; fi
+for c in python3 python "py -3"; do
+  # shellcheck disable=SC2086  # "py -3" is a command and its argument
+  if ok $c; then exec $c "$S" check "$@"; fi
+done
+exit 0

@@ -54,13 +54,21 @@ class Installer:
 
     # -- safe file moves ---------------------------------------------------
     def backup(self, path):
-        """Move path (file, folder or link) into the backup folder, keeping its place under home."""
+        """Move path (file, folder or link) into the backup folder, keeping its place under home.
+        A link or junction is moved as itself: what it points to is never copied, changed or deleted."""
         rel = os.path.relpath(path, self.home)
         dst = os.path.join(self.backup_root, rel)
+        n = 1
+        while os.path.lexists(dst):  # two backups of one path in the same second never land inside each other
+            dst = "%s.%d" % (os.path.join(self.backup_root, rel), n)
+            n += 1
         self.say("backed up %s -> %s" % (path, dst))
         if not self.dry:
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            shutil.move(path, dst)
+            if _is_link(path):
+                os.rename(path, dst)
+            else:
+                shutil.move(path, dst)
 
     def copy_file(self, src, dst):
         if os.path.isfile(dst) and not os.path.islink(dst) and filecmp.cmp(src, dst, shallow=False):
@@ -95,7 +103,8 @@ class Installer:
         return re.search(r"^name:\s*%s\s*$" % NAME, head, re.M) is not None
 
     def install_skill(self, tools):
-        if os.path.islink(self.canonical) or os.path.isfile(self.canonical):
+        # a link or junction here would make every write below land in the folder it points to
+        if _is_link(self.canonical) or os.path.isfile(self.canonical):
             self.backup(self.canonical)
         if os.path.isdir(self.canonical) and not self.is_ours(self.canonical):
             self.backup(self.canonical)
@@ -106,21 +115,24 @@ class Installer:
             self.link_claude()
         # Copilot CLI reads ~/.copilot/skills AND ~/.agents/skills: a second copy there would list twice
         dup = self.skill_dir(".copilot")
-        if not self.aliases_canonical(dup) and os.path.lexists(dup) and (self.is_ours(dup) or os.path.islink(dup)):
+        keep = (self.canonical, self.skill_dir(".claude")) if "claude" in tools else (self.canonical,)
+        if (not any(_same_place(dup, k) for k in keep) and os.path.lexists(dup)
+                and (self.is_ours(dup) or _is_link(dup))):
             self.backup(dup)
 
     def aliases_canonical(self, path):
-        """True when path's skills folder IS the canonical one (one skills folder links to the other)."""
-        return os.path.realpath(os.path.dirname(path)) == os.path.realpath(os.path.dirname(self.canonical))
+        """True when path IS the canonical session-wrap folder: the same place (one skills folder links to the
+        other) or the same folder through any chain of links or junctions."""
+        return _same_place(path, self.canonical) or (
+            os.path.lexists(path) and _same(path, self.canonical))
 
     def link_claude(self):
         entry = self.skill_dir(".claude")
-        if self.aliases_canonical(entry):  # backing entry up here would move the canonical install away
-            self.say("%s is the same folder as %s: no link needed" % (os.path.dirname(entry), os.path.dirname(self.canonical)))
+        if self.aliases_canonical(entry):  # already the canonical folder; backing it up would move the install away
+            if not _is_link(entry):
+                self.say("%s is the same folder as %s: no link needed" % (entry, self.canonical))
             return
         if os.path.lexists(entry):
-            if os.path.realpath(entry) == os.path.realpath(self.canonical) and (os.path.islink(entry) or _is_junction(entry)):
-                return
             self.backup(entry)
         self.say("linked %s -> %s" % (entry, self.canonical))
         if self.dry:
@@ -154,7 +166,7 @@ class Installer:
 
     # -- optional startup check ---------------------------------------------
     def claude_hook(self):
-        return {"type": "command", "command": sys.executable,
+        return {"type": "command", "command": PYTHON,
                 "args": [self.script, "--tool", "claude", "check", "--json"], "timeout": 10}
 
     def edit_claude_settings(self, add):
@@ -210,7 +222,7 @@ class Installer:
             os.replace(tmp, path)
 
     def copilot_hook_text(self):
-        args = [sys.executable, self.script, "--tool", "copilot", "check", "--copilot-json"]
+        args = [PYTHON, self.script, "--tool", "copilot", "check", "--copilot-json"]
         bash = " ".join(shlex.quote(a) for a in args)
         pwsh = "& " + " ".join("'%s'" % a.replace("'", "''") for a in args)
         return json.dumps({"version": 1, "hooks": {"sessionStart": [
@@ -231,11 +243,58 @@ class Installer:
             return False
 
 
+IO_REPARSE_TAG_MOUNT_POINT = 0xA0000003
+
+
 def _is_junction(path):
+    """True for a Windows directory junction. os.path.islink is False for one, and os.path.isjunction only exists
+    from Python 3.12, so read the reparse tag (Windows, Python 3.8+); POSIX stat results have none."""
     try:
-        return os.path.isjunction(path)  # Python 3.12+
-    except AttributeError:
+        st = os.lstat(path)
+    except (OSError, ValueError):
         return False
+    return getattr(st, "st_reparse_tag", 0) == IO_REPARSE_TAG_MOUNT_POINT
+
+
+def _is_link(path):
+    return os.path.islink(path) or _is_junction(path)
+
+
+def _real(path):
+    return os.path.normcase(os.path.realpath(path))
+
+
+def _same(a, b):
+    return _real(a) == _real(b)
+
+
+def _same_place(a, b):
+    """a and b name one directory entry: the same name in the same real folder."""
+    return (os.path.normcase(os.path.basename(a)) == os.path.normcase(os.path.basename(b))
+            and _same(os.path.dirname(a), os.path.dirname(b)))
+
+
+def _stable_python():
+    """The interpreter the startup hooks run. A virtual environment can be deleted or rebuilt, so a hook must not
+    point into one: use the Python it was made from. Outside a venv this is sys.executable."""
+    exe = sys.executable
+    if sys.prefix != getattr(sys, "base_prefix", sys.prefix):
+        base = getattr(sys, "_base_executable", "") or ""
+        if base and os.path.isfile(base) and not _real(base).startswith(_real(sys.prefix) + os.sep):
+            exe = base
+        else:
+            resolved = os.path.realpath(exe)
+            if not _real(resolved).startswith(_real(sys.prefix) + os.sep):
+                exe = resolved
+            else:  # a venv made with --copies: look for the base interpreter by name
+                names = ("python.exe",) if os.name == "nt" else (
+                    "python%d.%d" % sys.version_info[:2], "python%d" % sys.version_info[0], "python")
+                folder = sys.base_prefix if os.name == "nt" else os.path.join(sys.base_prefix, "bin")
+                exe = next((os.path.join(folder, n) for n in names if os.path.isfile(os.path.join(folder, n))), exe)
+    return exe
+
+
+PYTHON = _stable_python()
 
 
 def _is_our_hook(handler):
@@ -272,8 +331,14 @@ def main(argv=None):
     tools = () if args.no_claude else ("claude",)
 
     if args.uninstall:
-        for path in (inst.skill_dir(".claude"), inst.canonical, inst.skill_dir(".copilot")):
-            if os.path.lexists(path) and (inst.is_ours(path) or os.path.islink(path) or _is_junction(path)):
+        # links first, so a real folder is never moved while a link still points at it; one place is moved once
+        seen = []
+        paths = (inst.skill_dir(".claude"), inst.skill_dir(".copilot"), inst.canonical)
+        for path in sorted(paths, key=lambda q: not _is_link(q)):
+            if any(_same_place(path, s) for s in seen):
+                continue
+            seen.append(path)
+            if os.path.lexists(path) and (inst.is_ours(path) or _is_link(path)):
                 inst.backup(path)
         shim = os.path.join(home, ".local", "bin", "session_wrap.py")
         if os.path.isfile(shim):
@@ -310,7 +375,7 @@ def main(argv=None):
     for note in inst.notes:
         print("NOTE " + note)
     print("Startup check by hand: %s %s --tool <claude|copilot|codex> check" % (
-        os.path.basename(sys.executable), inst.script))
+        os.path.basename(PYTHON), inst.script))
     if any(n.startswith("NOT changed") for n in inst.notes):
         return 1
     return 0

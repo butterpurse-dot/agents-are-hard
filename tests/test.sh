@@ -111,5 +111,17 @@ for h in "$T/hc" "$T/hn"; do
 done
 [ "$(SESSION_WRAP_MEM=/x/y bash "$HOOK" --dir)" = "/x/y" ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: --dir honours override"; }
 
+# 12. the Python the hook runs: SESSION_WRAP_PYTHON wins; a broken one falls back; none at all is silent
+PYREAL="$(command -v python3 || command -v python)"
+mkdir -p "$T/py dir" "$T/nopy"
+ln -s "$PYREAL" "$T/py dir/my python"
+for t in dirname sh; do w="$(command -v "$t")" && ln -sf "$w" "$T/nopy/$t"; done
+check "SESSION_WRAP_PYTHON with a space, no python on PATH" \
+  "$(PATH="$T/nopy" SESSION_WRAP_PYTHON="$T/py dir/my python" CLAUDE_PROJECT_DIR="$T/elsewhere" "$BASH" "$HOOK")" "alpha state" 1
+check "broken SESSION_WRAP_PYTHON falls back to PATH" \
+  "$(SESSION_WRAP_PYTHON="$T/missing" CLAUDE_PROJECT_DIR="$T/elsewhere" bash "$HOOK")" "alpha state" 1
+out="$(PATH="$T/nopy" CLAUDE_PROJECT_DIR="$T/elsewhere" "$BASH" "$HOOK" 2>&1)"; rc=$?
+[ -z "$out" ] && [ "$rc" = 0 ] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL: no python is silent ($rc: $out)"; }
+
 echo "passed $pass, failed $fail"
 [ "$fail" = 0 ]

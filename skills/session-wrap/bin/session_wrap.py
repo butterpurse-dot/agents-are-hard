@@ -418,6 +418,9 @@ def cmd_successor(opts, cfg, env):
         text = handle.read()
     if not text.strip():
         raise CliError("session-wrap: prompt file empty: %s" % prompt_file)
+    # The handoff itself may be passed: then the prompt is its fenced block under ## RESUME PROMPT, the same text
+    # `verify` prints, so no loose prompt file is needed.
+    text = _resume_prompt(text) or text
 
     parent = opts.get("parent") or "unknown"
     task = " ".join((opts.get("task") or "").split())[:50]
@@ -977,7 +980,8 @@ def cmd_salvage(opts, cfg, env):
 # --------------------------------------------------------------------------- #
 HB_MARK = "## LIVE STATE (heartbeat)"
 LINK_RE = re.compile(r"\]\((<[^>]*>|[^)\s]*)\)")
-LABEL_RE = re.compile(r"READ FIRST FOR ([A-Za-z0-9_.-]*)")
+# The label is what retag wrote: any TAG_RE text (spaces, / and # included) up to " (current)".
+LABEL_RE = re.compile(r"READ FIRST FOR (.+?) \((?:current|superseded)\)|READ FIRST FOR ([A-Za-z0-9_.-]*)", re.I)
 REQUIRED = ("## State (verified)", "## In flight", "## NOT done / unproven", "## Next steps",
             "## Decisions / rules", "## How to resume")
 
@@ -1007,20 +1011,48 @@ def _resolve(mem, target):
     return target if _is_abs(target) else os.path.join(mem, target)
 
 
-def _check_text(mem, env):
-    lines = _pointer_lines(mem)
-    hb = []
+def _label(line):
+    match = LABEL_RE.search(line)
+    if not match:
+        return None
+    return (match.group(1) or match.group(2) or "").strip().upper() or None
+
+
+def _has_heartbeat(text):
+    """Same test in check and verify: a line that is the heartbeat heading, ignoring surrounding spaces."""
+    return HB_MARK in {l.strip() for l in (text or "").splitlines()}
+
+
+def _handoff_files(mem, lines):
+    """Every handoff the startup check scans: project_*_handoff_*.md in the memory dir, plus each file a live
+    pointer names, so a full-path pointer (Copilot) is scanned exactly like a file link (Claude). One entry per file;
+    a file inside the memory dir is shown by its name, any other by the path the pointer gives."""
+    found, seen = [], set()
+
+    def add(path, shown):
+        key = os.path.normcase(os.path.realpath(path))
+        if key not in seen and os.path.isfile(path):
+            seen.add(key)
+            found.append((path, shown))
     if os.path.isdir(mem):
         for name in sorted(os.listdir(mem)):
             if re.match(r"^project_.*_handoff_.*\.md$", name):
-                text = _read(os.path.join(mem, name)) or ""
-                if HB_MARK in text.splitlines():
-                    hb.append(name)
+                add(os.path.join(mem, name), name)
+    for line in lines:
+        target = _link_target(line)
+        if target:
+            add(_resolve(mem, target), target)
+    return found
+
+
+def _check_text(mem, env):
+    lines = _pointer_lines(mem)
+    hb = [shown for path, shown in _handoff_files(mem, lines) if _has_heartbeat(_read(path))]
     warn = ""
-    labels = collections.Counter(m.group(1) for m in (LABEL_RE.search(l) for l in lines) if m)
+    labels = collections.Counter(label for label in (_label(l) for l in lines) if label)
     dups = sorted(k for k, v in labels.items() if v > 1)
     if dups:
-        warn += "WARN two live handoff pointers (mark the older one superseded): %s \n" % " ".join(dups)
+        warn += "WARN two live handoff pointers (mark the older one superseded): %s\n" % ", ".join(dups)
     for line in lines:
         target = _link_target(line)
         if target and not os.path.isfile(_resolve(mem, target)):
@@ -1052,7 +1084,7 @@ def _check_text(mem, env):
                 % (mem, "\n".join(lines)))
     if hb:
         out += ("UNWRAPPED HEARTBEAT (a session ended without /session-wrap; read the LIVE STATE block in):%s\n"
-                % "".join(" " + h for h in hb))
+                % "".join(" " + _link(h) for h in hb))
     return out + warn
 
 
@@ -1111,8 +1143,7 @@ def cmd_verify(opts, cfg, env):
     project = opts["project"]
     label = (opts.get("tag") or project).strip().upper()
     mem = resolve_memory_dir(cfg, env)
-    phrase = ("read first for %s (current)" % label).lower()
-    lines = [l for l in _pointer_lines(mem) if phrase in l.lower()]
+    lines = [l for l in _pointer_lines(mem) if _label(l) == label and "(current)" in l.lower()]
     problems, path, prompt = [], None, None
     if len(lines) != 1:
         problems.append("%d current index lines for %s in %s (want 1)" % (len(lines), label, os.path.join(mem, "MEMORY.md")))
@@ -1125,7 +1156,7 @@ def cmd_verify(opts, cfg, env):
         else:
             have = {l.strip() for l in text.splitlines()}
             problems += ["missing section %s" % h for h in REQUIRED if h not in have]
-            if HB_MARK in have:
+            if _has_heartbeat(text):
                 problems.append("heartbeat block still present (unfinished work)")
             prompt = _resume_prompt(text)
             if prompt is None:
