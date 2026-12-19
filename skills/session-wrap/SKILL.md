@@ -25,13 +25,15 @@ handoffs, so the tools' saved histories are never combined; `SW check --dir` pri
    to archive: `Previous chat: <tool> <session id, or title if the tool shows no id>`.
 4. `SW verify --project <project>` must print `VERIFIED`.
 5. End the wrap one of two ways (WRAP.md, Two switches):
-   - **New session**, when the user asked for one in their words ("start a new session", "new chat") or the config
-     says `"on_wrap": "new-session"`: run `SW successor --project <project> --prompt-file <the handoff file> --gen
-     <n+1> --parent <this chat's id> --task "<first next step>"`, adding `--user-asked` when the user asked. Start the
-     session it describes (WRAP.md §4), confirm it is running, then archive this chat last (§5).
-   - **Prompt only** (the default for a plain "wrap up"), or when step 5 prints `SUCCESSOR OFF` or your tool cannot
-     start or archive sessions: show the user the prompt verify printed and tell them to start a new top-level chat
-     (not a subagent, branch or child of this one) and paste it. Say in one line why, if they expected a new session.
+   - **New session** (the default): run `SW successor --project <project> --prompt-file <the handoff file> --gen
+     <n+1> --parent <this chat's id> --task "<first next step>"`. Add `--user-asked` when the user asked for a new
+     session in their words ("start a new session", "new chat"), or `--prompt-only` when they asked in this session
+     for just the prompt ("don't start a new session", "just give me the prompt"). Start the session it describes
+     (WRAP.md §4), confirm it is running, then archive this chat last (§5).
+   - **Prompt only**, when step 5 prints `SUCCESSOR OFF` (the user asked for the prompt only, the config says
+     `"on_wrap": "prompt-only"`, or a brake holds) or your tool cannot start or archive sessions: show the user the
+     prompt verify printed and tell them to start a new top-level chat (not a subagent, branch or child of this one)
+     and paste it. Say in one line why, unless they asked for the prompt.
 
 A wrap never archives this chat unless a new one is running. Prompt-only changes nothing but the handoff files and
 the index.
@@ -46,7 +48,7 @@ the index.
 
 ## Automatic mode (only when the user's config says `"mode": "auto"`)
 The wrap also runs by itself when the chat is nearly full (WRAP.md Triggers). How it ends still follows step 5; with
-no `on_wrap` set, auto mode starts a new session.
+no `on_wrap` set, it starts a new session, like any wrap.
 
 ## Crash recovery
 `SW recover --project <project> --export <the one chat export the user picked>` reads only that file, removes private

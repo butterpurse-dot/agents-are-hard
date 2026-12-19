@@ -46,11 +46,11 @@ The README shows how to turn it on and which tools support it. Two switches, eac
 
 | Setting | What it changes | Default |
 |---|---|---|
-| `"on_wrap": "new-session"` | every wrap ends by opening the next session and archiving this one | `prompt-only`: print the prompt |
+| `"on_wrap": "prompt-only"` | wraps end by printing the prompt instead of opening the next session | `new-session`: open it and archive this one |
 | `"mode": "auto"` | wraps also run by themselves when the chat is nearly full | `on-demand`: only when you ask |
 
-Saying "start a new session" opens a new one for that wrap whatever `on_wrap` says. With `"mode": "auto"` and no
-`on_wrap`, wraps end with a new session, as they always did. The full example is
+Saying "just give me the prompt" turns the new session off for the rest of that session; "start a new session" opens
+one for that wrap whatever `on_wrap` says. The full example is
 [`config.example.json`](../skills/session-wrap/config.example.json).
 
 **The 70% check (auto mode).** Claude Code tells the skill how full the chat is only through a hook. Add this to

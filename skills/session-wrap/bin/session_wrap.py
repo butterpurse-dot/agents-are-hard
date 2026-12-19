@@ -207,12 +207,10 @@ def effective_mode(cfg):
 
 
 def effective_on_wrap(cfg):
-    """What a wrap does at the end, on its own switch: new-session (start the next session with the handoff's prompt,
-    then archive this one) or prompt-only (print the prompt for the user to paste). Unset, it follows the mode, so a
-    config from before this switch behaves as it did."""
-    if "on_wrap" in cfg:
-        return cfg["on_wrap"]
-    return "new-session" if effective_mode(cfg) == "auto" else "prompt-only"
+    """What a wrap does at the end, on its own switch: new-session (the default: start the next session with the
+    handoff's prompt, then archive this one) or prompt-only (print the prompt for the user to paste). The user can
+    still ask for the prompt only in one session (successor --prompt-only)."""
+    return cfg.get("on_wrap", "new-session")
 
 
 def effective_successor(cfg, project):
@@ -418,6 +416,9 @@ def cmd_successor(opts, cfg, env):
     project = opts["project"]
     succ = effective_successor(cfg, project)
 
+    if opts.get("prompt_only"):
+        print("SUCCESSOR OFF: the user asked for the prompt only in this session (no new session, nothing archived)")
+        return 0
     if effective_on_wrap(cfg) != "new-session" and not opts.get("user_asked"):
         print('SUCCESSOR OFF: on_wrap is prompt-only (the user starts the next chat with the resume prompt; '
               'set "on_wrap": "new-session" in the config, or pass --user-asked when the user asked for a new session)')
@@ -1281,7 +1282,7 @@ _OPTS = {
     "retag": (("--project", "--file", "--hook", "--tag"), ()),
     "successor": (
         ("--project", "--prompt-file", "--gen", "--parent", "--task"),
-        ("--dry-run", "--user-asked"),
+        ("--dry-run", "--user-asked", "--prompt-only"),
     ),
     "salvage": (("--project", "--transcript", "--repo", "--out", "--tag", "--hook"), ()),
     "recover": (("--project", "--export", "--repo", "--out", "--tag", "--hook"), ()),
