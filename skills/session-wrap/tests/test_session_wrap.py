@@ -264,10 +264,9 @@ class TestSuccessor(Base):
             expected_prompt = prompt_text + "\n" + PREV + "\n\n" + "\n".join(
                 [
                     "SUCCESSOR GEN 2 of chain started by ses123.",
-                    "Work the handoff's Next steps; claim on coord first; never "
-                    "ask the owner. At your end run session-wrap (it spawns GEN 3 "
-                    "only if real work remains).",
-                    "If the handoff's next steps need the owner only, report and stop.",
+                    "Work the handoff's Next steps. At your end run session-wrap (it starts "
+                    "GEN 3 only if real work remains).",
+                    "If only the user can do the next steps, say what waits on them and stop.",
                 ]
             )
             self.assertEqual(data["prompt"], expected_prompt)

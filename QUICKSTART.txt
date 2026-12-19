@@ -1,51 +1,44 @@
-session-wrap: save a verified handoff at the end of a chat, start the next chat from it
-=====================================================================================
+agents-are-hard: clean handoffs between sessions, for any AI coding agent
+=========================================================================
 
-Works with Claude Code, GitHub Copilot (CLI) and Codex, and any tool that reads SKILL.md.
-Needs Python 3.9 or newer. No Bash needed; works on Windows, macOS and Linux.
-REVISION in this folder names the exact source commit. License: LICENSE (MIT).
+Say "wrap up" and the next session starts from a checked handoff. If a session crashes instead, it saved notes as
+it went, so the next one still picks up where it left off.
 
-SETUP
-  1. Unzip anywhere and open a terminal in the unzipped folder.
-  2. Run:   python3 install.py                     (Windows: py -3 install.py, or python install.py)
-     It puts one copy of the skill in ~/.agents/skills/session-wrap and a link to it in
-     ~/.claude/skills/session-wrap, and prints how many times each tool lists it (1 is right).
-     Running it again upgrades: changed files are backed up first to ~/.session-wrap/backup/<time>/.
-  3. Optional startup check (lists your handoffs, warns about missing ones, duplicates, unfinished work):
-            python3 install.py --startup-check
-     It adds one SessionStart entry to ~/.claude/settings.json (your other hooks are kept; the old file is
-     backed up) and writes ~/.copilot/hooks/session-wrap.json for Copilot CLI.
-  Preview any of these with --dry-run.
+Needs Python 3.9 or newer. Works on Windows, macOS and Linux. License: MIT (LICENSE).
+Below, "python" means Python 3: on Windows that may be "py -3", on some Linux and macOS systems "python3".
+
+TRY IT FIRST (nothing is installed, nothing outside a temp folder is touched)
+  python demo.py
+
+INSTALL (Claude Code, Copilot CLI and Codex)
+  python install.py
+    Puts one copy of the skill in ~/.agents/skills/session-wrap and a link to it in ~/.claude/skills/session-wrap,
+    then prints how many times each tool lists it (1 is right). Run it again to upgrade; anything it replaces is
+    backed up first to ~/.session-wrap/backup/<time>/.
+  python install.py --startup-check      (optional)
+    Shows your handoffs at the start of every Claude Code and Copilot CLI session. Your other hooks are kept.
+  Add --dry-run to either to see what would change without changing anything.
+  Other agents (opencode, Kilo Code, DeepSeek Harness, anything else): see the README, "Install".
 
 USE
-  Save:     in a chat, say "wrap up" (or /session-wrap). The agent writes the handoff, checks it, then opens
-            the next session with it (or prints a resume prompt where your tool cannot).
-  Resume:   start a NEW top-level chat (not a subagent or branch of the old one) and paste the prompt.
-            The new chat checks it is top-level, reads the handoff, then archives the old chat if your tool
-            can; if not, it tells you to close the old chat yourself.
-  Recover:  if a chat crashed, export it (Claude Code: its .jsonl transcript; VS Code: "Chat: Export Chat...")
-            and ask the agent to recover it, or run:
-            python3 ~/.agents/skills/session-wrap/bin/session_wrap.py --tool claude recover --project <name> --export <file>
-            It reads only that file, removes private details, and saves a new draft marked UNVERIFIED.
-            Your current handoff is never replaced; review the draft first. Other formats are refused.
-  Check:    python3 ~/.agents/skills/session-wrap/bin/session_wrap.py --tool <claude|copilot|codex> check
-  No copy and paste (on by default): a wrap opens the next session with the handoff and archives the old chat,
-  where your tool can (see README, "Hands-free handoff"). Say "just give me the prompt" to skip it for one
-  session, or put {"on_wrap": "prompt-only"} in ~/.config/session-wrap/config.json to turn it off.
-  "mode": "auto" also wraps by itself when the chat is full.
-
-  Each tool keeps its own handoffs: Claude Code in its project memory folder, others in
-  ~/.session-wrap/<tool>/memory. Copilot handoffs keep full file paths; Claude handoffs keep file links.
+  Stop:      say "wrap up" (or /session-wrap). The agent writes the handoff, checks it, opens the next session with
+             it and archives the old chat, where your tool can. Where it can't, it prints a prompt: start a NEW chat
+             (not a branch or subagent of the old one) and paste it.
+  Just once: say "just give me the prompt" to get the prompt instead of a new session.
+  Never:     put {"on_wrap": "prompt-only"} in ~/.config/session-wrap/config.json.
+  Crashed:   export the chat (Claude Code: its .jsonl file; VS Code: "Chat: Export Chat...") and ask the agent to
+             recover it. You get a draft marked UNVERIFIED to check; your current handoff is never replaced.
+  Look:      python ~/.agents/skills/session-wrap/bin/session_wrap.py --tool claude check
+             (or --tool copilot, --tool codex) lists your handoffs and any session that died mid-task
+             (it prints nothing while there are none).
 
 REMOVE
-  python3 install.py --uninstall
-  Removes the skill, the link, the startup check entries and the helper shim (all moved to
-  ~/.session-wrap/backup/<time>/). Your handoffs and MEMORY.md files are not touched.
+  python install.py --uninstall
+    Moves the skill, the link, the startup check and the helper shim to ~/.session-wrap/backup/<time>/.
+    Your handoffs are not touched.
 
 KNOWN LIMITS
-  - VS Code's built-in Copilot agent reads ~/.copilot/skills; whether it also reads ~/.agents/skills was not
-    confirmed. If it does not list the skill, copy the folder there (and then Copilot CLI lists it twice).
-  - VS Code's older Local agent harness also reads ~/.claude/skills and ~/.agents/skills and shows a same-name
-    skill from each folder: it will likely list session-wrap twice (not run live).
-  - Windows: the tests run in CI on Windows on every change; the tools have not been run live there yet.
+  - VS Code's built-in Copilot agent reads ~/.copilot/skills; whether it also reads ~/.agents/skills is not
+    confirmed. If it does not list the skill, copy the folder there (then Copilot CLI lists it twice).
+  - Windows: every test runs on Windows in CI on every change; the agents themselves were not run live there.
   - Recovery reads Claude Code .jsonl transcripts and VS Code chat exports only.

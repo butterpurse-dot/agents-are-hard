@@ -124,7 +124,52 @@ def flow():
                  body, css)
 
 
-FILES = {"flow.svg": flow, "story.svg": story, "wrap-up.svg": terminal}
+def badge(label, value, color):
+    """A flat README badge drawn here, so the README loads nothing from a badge service."""
+    lw, vw = 7 * len(label) + 12, 7 * len(value) + 12
+    w = lw + vw
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="20" role="img" aria-label="%s: %s">\n'
+            '<title>%s: %s</title>\n<rect width="%d" height="20" rx="3" fill="#555"/>\n'
+            '<rect x="%d" width="%d" height="20" rx="3" fill="%s"/>\n<rect x="%d" width="4" height="20" fill="%s"/>\n'
+            '<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">\n'
+            '<text x="6" y="14">%s</text>\n<text x="%d" y="14">%s</text>\n</g>\n</svg>\n'
+            % (w, escape(label), escape(value), escape(label), escape(value), w, lw, vw, color, lw, color,
+               escape(label), lw + 6, escape(value)))
+
+
+def social():
+    """The 1280x640 picture GitHub shows when the repo link is shared (static: link previews do not animate)."""
+    sw, sh = 1280, 640
+    rows = [
+        (96, 150, "big", FG, "agents are hard."),
+        (96, 222, "mid", DIM, "Sessions crash. Chats fill up. The next one forgets everything."),
+        (96, 330, "mono", DIM, "you    > wrap up"),
+        (96, 372, "mono", GOOD, "agent  > handoff saved and checked: VERIFIED"),
+        (96, 414, "mono", GOOD, "agent  > next session started with it; this chat archived"),
+        (96, 470, "mono", BAD, "crash  > laptop slept mid-task"),
+        (96, 512, "mono", GOOD, "next   > resuming from the last note. Nothing lost but one step."),
+        (96, 556, "small", ACCENT, "Clean handoffs for any AI coding agent  \u00b7  github.com/butterpurse-dot/agents-are-hard"),
+    ]
+    size = {"big": "72px;font-weight:700", "mid": "28px", "mono": "26px", "small": "22px"}
+    body = "".join('<text x="%d" y="%d" style="font-size:%s;fill:%s">%s</text>\n'
+                   % (x, y, size[k], c, escape(t)) for x, y, k, c, t in rows)
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" '
+            'xml:space="preserve" aria-labelledby="t">\n<title id="t">agents-are-hard: clean handoffs for any AI '
+            'coding agent</title>\n<style>text{font-family:%s;white-space:pre}</style>\n'
+            '<rect width="%d" height="%d" fill="%s"/>\n<rect x="48" y="48" width="%d" height="%d" rx="18" '
+            'fill="none" stroke="#30363d" stroke-width="2"/>\n%s</svg>\n'
+            % (sw, sh, sw, sh, FONT, sw, sh, BG, sw - 96, sh - 96, body))
+
+
+FILES = {
+    "flow.svg": flow,
+    "story.svg": story,
+    "wrap-up.svg": terminal,
+    "social-preview.svg": social,
+    "badge-license.svg": lambda: badge("license", "MIT", "#2f81f7"),
+    "badge-agents.svg": lambda: badge("works with", "any coding agent", "#3fb950"),
+    "badge-python.svg": lambda: badge("python", "3.9+ stdlib only", "#d29922"),
+}
 
 
 def main(argv):
