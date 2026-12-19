@@ -1,4 +1,5 @@
 """The README promises things; these tests hold it to them."""
+import json
 import os
 import re
 import subprocess
@@ -63,6 +64,35 @@ class Docs(unittest.TestCase):
                     continue
                 self.assertTrue(os.path.exists(os.path.normpath(os.path.join(base, target))), "%s -> %s" % (doc, target))
 
+
+    def _config_ok(self, text):
+        tmp = tempfile.mkdtemp(prefix="swcfg-")
+        try:
+            path = os.path.join(tmp, "config.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(text)
+            env = {k: v for k, v in os.environ.items() if not k.startswith(("SESSION_WRAP", "CLAUDE"))}
+            env.update(SESSION_WRAP_CONFIG=path, HOME=tmp, USERPROFILE=tmp)
+            sw = [sys.executable, os.path.join(ROOT, "skills", "session-wrap", "bin", "session_wrap.py")]
+            proc = subprocess.run(sw + ["config", "--project", "shop"], env=env, capture_output=True, text=True,
+                                  encoding="utf-8")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            return proc.stdout
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_example_config_is_valid_and_safe(self):
+        """The shipped example loads, names nothing outside this repo, and does not skip permission prompts."""
+        text = read("skills", "session-wrap", "config.example.json")
+        self._config_ok(text)
+        self.assertNotIn("<", text)
+        self.assertNotIn("bypassPermissions", text)
+
+    def test_readme_hands_free_config_is_valid(self):
+        block = read("README.md").split("## Hands-free handoff", 1)[1].split("```json", 1)[1].split("```", 1)[0]
+        out = json.loads(self._config_ok(block))
+        self.assertEqual((out["config_found"], out["mode"], out["on_wrap"], out["successor"]["permission_mode"]),
+                         (True, "on-demand", "new-session", "default"))  # no automatic mode needed
 
 if __name__ == "__main__":
     unittest.main()

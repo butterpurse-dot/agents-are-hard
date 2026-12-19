@@ -24,6 +24,9 @@ import time
 PROJECT_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 HARNESSES = ("claude-rc", "command", "none")
 MODES = ("on-demand", "auto")
+ON_WRAP = ("prompt-only", "new-session")
+TOP_KEYS = ("mode", "on_wrap", "memory_dir", "successor", "auto_wrap", "projects")
+PROJECT_KEYS = ("successor", "auto_wrap")
 TOOL_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 TAG_RE = re.compile(r"^[A-Z0-9][A-Z0-9 ./_#-]*$")
 PLACEHOLDER_RE = re.compile(r"\{(prompt|mode|project|title|gen)\}")
@@ -115,6 +118,11 @@ def _validate_auto_wrap(aw, where):
 def _validate_config(cfg):
     if not isinstance(cfg, dict):
         raise BadConfig("top-level value is not an object")
+    for key in cfg:
+        if key not in TOP_KEYS:
+            raise BadConfig("unknown key %r (known: %s)" % (key, ", ".join(TOP_KEYS)))
+    if "on_wrap" in cfg and cfg["on_wrap"] not in ON_WRAP:
+        raise BadConfig("on_wrap is not one of %s" % ", ".join(ON_WRAP))
     if "memory_dir" in cfg and not isinstance(cfg["memory_dir"], str):
         raise BadConfig("memory_dir is not a string")
     if "mode" in cfg and cfg["mode"] not in MODES:
@@ -130,6 +138,9 @@ def _validate_config(cfg):
         for name, pinfo in projects.items():
             if not isinstance(pinfo, dict):
                 raise BadConfig("projects.%s is not an object" % name)
+            for key in pinfo:
+                if key not in PROJECT_KEYS:
+                    raise BadConfig("projects.%s has unknown key %r" % (name, key))
             if "successor" in pinfo:
                 _validate_successor(pinfo["successor"], "projects.%s.successor" % name)
             if "auto_wrap" in pinfo:
@@ -193,6 +204,15 @@ def effective_mode(cfg):
     if "mode" in cfg:
         return cfg["mode"]
     return "auto" if any(k in cfg for k in ("successor", "auto_wrap", "projects")) else "on-demand"
+
+
+def effective_on_wrap(cfg):
+    """What a wrap does at the end, on its own switch: new-session (start the next session with the handoff's prompt,
+    then archive this one) or prompt-only (print the prompt for the user to paste). Unset, it follows the mode, so a
+    config from before this switch behaves as it did."""
+    if "on_wrap" in cfg:
+        return cfg["on_wrap"]
+    return "new-session" if effective_mode(cfg) == "auto" else "prompt-only"
 
 
 def effective_successor(cfg, project):
@@ -295,6 +315,7 @@ def cmd_config(opts, cfg, env, path, found):
         "config_found": found,
         "memory_dir": resolve_memory_dir(cfg, env),
         "mode": effective_mode(cfg),
+        "on_wrap": effective_on_wrap(cfg),
         "successor": effective_successor(cfg, project),
     }
     print(json.dumps(result, sort_keys=True))
@@ -397,9 +418,9 @@ def cmd_successor(opts, cfg, env):
     project = opts["project"]
     succ = effective_successor(cfg, project)
 
-    if effective_mode(cfg) == "on-demand":
-        print('SUCCESSOR OFF: on-demand mode (the user starts the next chat with the resume prompt; '
-              'set "mode": "auto" in the config for automatic successors)')
+    if effective_on_wrap(cfg) != "new-session" and not opts.get("user_asked"):
+        print('SUCCESSOR OFF: on_wrap is prompt-only (the user starts the next chat with the resume prompt; '
+              'set "on_wrap": "new-session" in the config, or pass --user-asked when the user asked for a new session)')
         return 0
     if not succ["enabled"]:
         print("SUCCESSOR OFF: disabled by config")
@@ -425,9 +446,13 @@ def cmd_successor(opts, cfg, env):
         text = handle.read()
     if not text.strip():
         raise CliError("session-wrap: prompt file empty: %s" % prompt_file)
-    # The handoff itself may be passed: then the prompt is its fenced block under ## RESUME PROMPT, the same text
-    # `verify` prints, so no loose prompt file is needed.
-    text = _resume_prompt(text) or text
+    # The handoff itself is passed. No session starts from a handoff that would fail `verify`: the prompt is its
+    # fenced block under ## RESUME PROMPT, the same text verify prints.
+    problems, fenced = _handoff_problems(text)
+    if problems:
+        print("SUCCESSOR OFF: handoff not verified (%s); fix it and run verify first" % "; ".join(problems))
+        return 1
+    text = fenced
 
     parent = opts.get("parent") or "unknown"
     task = " ".join((opts.get("task") or "").split())[:50]
@@ -1061,6 +1086,20 @@ def _handoff_files(mem, lines):
     return found
 
 
+def _handoff_problems(text):
+    """What `verify` checks in a handoff's text, shared with `successor`: (problems, the resume prompt or None)."""
+    have = {l.strip() for l in text.splitlines()}
+    problems = ["missing section %s" % h for h in REQUIRED if h not in have]
+    if _has_heartbeat(text):
+        problems.append("heartbeat block still present (unfinished work)")
+    prompt = _resume_prompt(text)
+    if prompt is None:
+        problems.append("no fenced block under ## RESUME PROMPT")
+    elif not any(l.strip().startswith("Previous chat:") for l in prompt.splitlines()):
+        problems.append("resume prompt has no 'Previous chat:' line (the new chat archives that one)")
+    return problems, prompt
+
+
 def _check_text(mem, env):
     lines = _pointer_lines(mem)
     hb = [shown for path, shown in _handoff_files(mem, lines) if _has_heartbeat(_read(path))]
@@ -1170,15 +1209,8 @@ def cmd_verify(opts, cfg, env):
         if text is None:
             problems.append("saved link does not open a file: %s" % target)
         else:
-            have = {l.strip() for l in text.splitlines()}
-            problems += ["missing section %s" % h for h in REQUIRED if h not in have]
-            if _has_heartbeat(text):
-                problems.append("heartbeat block still present (unfinished work)")
-            prompt = _resume_prompt(text)
-            if prompt is None:
-                problems.append("no fenced block under ## RESUME PROMPT")
-            elif not any(l.strip().startswith("Previous chat:") for l in prompt.splitlines()):
-                problems.append("resume prompt has no 'Previous chat:' line (the new chat archives that one)")
+            found, prompt = _handoff_problems(text)
+            problems += found
     if problems:
         for p in problems:
             print("FAIL %s" % p)
@@ -1249,7 +1281,7 @@ _OPTS = {
     "retag": (("--project", "--file", "--hook", "--tag"), ()),
     "successor": (
         ("--project", "--prompt-file", "--gen", "--parent", "--task"),
-        ("--dry-run",),
+        ("--dry-run", "--user-asked"),
     ),
     "salvage": (("--project", "--transcript", "--repo", "--out", "--tag", "--hook"), ()),
     "recover": (("--project", "--export", "--repo", "--out", "--tag", "--hook"), ()),

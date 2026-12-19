@@ -265,22 +265,20 @@ class TestSaveResume(Base):
         self.assertIn("UNWRAPPED HEARTBEAT", out)
 
     def test_on_demand_starts_nothing(self):
-        prompt = os.path.join(self.tmp, "p.txt")
-        self.write(prompt, "go")
+        prompt = self.handoff(self.tmp, "p.md")
         proc = self.sw("successor", "--project", "shop", "--gen", "1", "--prompt-file", prompt)
         self.assertEqual(proc.returncode, 0)
-        self.assertIn("SUCCESSOR OFF: on-demand mode", proc.stdout)
+        self.assertIn("SUCCESSOR OFF: on_wrap is prompt-only", proc.stdout)
 
     def test_old_config_keeps_auto(self):
         cfg = os.path.join(self.tmp, "c.json")
-        prompt = os.path.join(self.tmp, "p.txt")
-        self.write(prompt, "go")
+        prompt = self.handoff(self.tmp, "p.md")
         self.write(cfg, json.dumps({"successor": {"harness": "none"}}))
         proc = self.sw("successor", "--project", "shop", "--gen", "1", "--prompt-file", prompt, SESSION_WRAP_CONFIG=cfg)
-        self.assertNotIn("on-demand", proc.stdout)
+        self.assertIn("SUCCESSOR OFF: harness none", proc.stdout)
         self.write(cfg, json.dumps({"mode": "on-demand", "successor": {"harness": "none"}}))
         proc = self.sw("successor", "--project", "shop", "--gen", "1", "--prompt-file", prompt, SESSION_WRAP_CONFIG=cfg)
-        self.assertIn("on-demand", proc.stdout)
+        self.assertIn("prompt-only", proc.stdout)
 
 
 class TestRecover(Base):

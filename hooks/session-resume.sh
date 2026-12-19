@@ -14,9 +14,12 @@
 # SESSION_WRAP_TOOL picks a tool's own memory dir. A missing helper exits 0, silent.
 D="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 S=""
+# next to this hook first (plugin, opencode, dsh), then where install.py and install.sh put the skill (kilo keeps
+# its hook under ~/.config/kilo but its skills under ~/.kilo)
 for c in "$D/../skills/session-wrap/bin/session_wrap.py" \
          "$HOME/.agents/skills/session-wrap/bin/session_wrap.py" \
-         "$HOME/.claude/skills/session-wrap/bin/session_wrap.py"; do
+         "$HOME/.claude/skills/session-wrap/bin/session_wrap.py" \
+         "$HOME/.kilo/skills/session-wrap/bin/session_wrap.py"; do
   [ -f "$c" ] && { S="$c"; break; }
 done
 [ -n "$S" ] || exit 0

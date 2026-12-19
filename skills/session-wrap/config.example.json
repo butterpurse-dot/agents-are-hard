@@ -1,26 +1,22 @@
 {
+  "on_wrap": "new-session",
   "mode": "auto",
   "successor": {
     "enabled": true,
     "harness": "claude-rc",
-    "permission_mode": "bypassPermissions",
+    "permission_mode": "default",
     "max_gen": 5
   },
   "auto_wrap": {
     "enabled": true,
     "pct": 70,
-    "window_tokens": 400000,
-    "gate_cmd": [
-      "python3",
-      "<tools-dir>/claude-gov",
-      "check",
-      "{project}"
-    ],
-    "project_cmd": [
-      "python3",
-      "<tools-dir>/claude-gov",
-      "classify",
-      "{cwd}"
-    ]
+    "window_tokens": 200000
+  },
+  "projects": {
+    "shop": {
+      "successor": {
+        "enabled": false
+      }
+    }
   }
 }

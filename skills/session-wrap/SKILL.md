@@ -1,6 +1,6 @@
 ---
 name: session-wrap
-description: Save a verified handoff for this session and give the user the prompt for their next chat (on-demand, the default), or run the automatic wrap if the user switched it on. Use when the user says "wrap up", "save context", "hand off", "/session-wrap", when the context is nearly full, or to recover a crashed chat from an export the user picks. Works in Claude Code, GitHub Copilot, Codex and any tool that reads SKILL.md.
+description: Save a verified handoff for this session, then either give the user the prompt for their next chat (the default) or start the next session with it and archive this one. Use when the user says "wrap up", "save context", "hand off", "start a new session", "new chat", "/session-wrap", when the context is nearly full, or to recover a crashed chat from an export the user picks. Works in Claude Code, GitHub Copilot, Codex and any tool that reads SKILL.md.
 ---
 
 # Session Wrap
@@ -14,7 +14,7 @@ The helper is `bin/session_wrap.py` in the same folder (Python 3.9+, standard li
 `<tool>` is the tool you are running in: `claude`, `copilot`, `codex`, or another short name. Each tool keeps its own
 handoffs, so the tools' saved histories are never combined; `SW check --dir` prints where this tool's handoffs live.
 
-## Save (on-demand mode, the default)
+## Save (every wrap)
 1. `SW paths --project <project>` prints the handoff path. Write the handoff there from live reads, never from memory,
    with these sections: State (verified), In flight, NOT done / unproven, Next steps, Decisions / rules, How to resume
    (WRAP.md §1). Never write keys, passwords or other secrets into it.
@@ -23,11 +23,18 @@ handoffs, so the tools' saved histories are never combined; `SW check --dir` pri
    written).
 3. Add a `## RESUME PROMPT` section with the prompt in a ``` fenced block (WRAP.md §3). Its last line names the chat
    to archive: `Previous chat: <tool> <session id, or title if the tool shows no id>`.
-4. `SW verify --project <project>` must print `VERIFIED`. Show the user the prompt it prints and tell them: start a
-   new top-level chat (not a subagent, branch or child of this one) and paste it.
+4. `SW verify --project <project>` must print `VERIFIED`.
+5. End the wrap one of two ways (WRAP.md, Two switches):
+   - **New session**, when the user asked for one in their words ("start a new session", "new chat") or the config
+     says `"on_wrap": "new-session"`: run `SW successor --project <project> --prompt-file <the handoff file> --gen
+     <n+1> --parent <this chat's id> --task "<first next step>"`, adding `--user-asked` when the user asked. Start the
+     session it describes (WRAP.md §4), confirm it is running, then archive this chat last (§5).
+   - **Prompt only** (the default for a plain "wrap up"), or when step 5 prints `SUCCESSOR OFF` or your tool cannot
+     start or archive sessions: show the user the prompt verify printed and tell them to start a new top-level chat
+     (not a subagent, branch or child of this one) and paste it. Say in one line why, if they expected a new session.
 
-In on-demand mode the wrap itself does not start or archive chats, turn on remote control, change permissions, or
-write to any external service. Only the handoff files and the index change.
+A wrap never archives this chat unless a new one is running. Prompt-only changes nothing but the handoff files and
+the index.
 
 ## Resume (in the new chat)
 1. Make sure this chat is top-level. If you are running as a subagent, a forked branch or a child of another chat,
@@ -38,8 +45,8 @@ write to any external service. Only the handoff files and the index change.
    close the old chat themselves. Never archive the chat you are in.
 
 ## Automatic mode (only when the user's config says `"mode": "auto"`)
-Follow WRAP.md Triggers and §4-§5: the wrap starts a detached top-level successor in the configured permission mode,
-checks it is live, then archives this session last. `SW successor` refuses in on-demand mode.
+The wrap also runs by itself when the chat is nearly full (WRAP.md Triggers). How it ends still follows step 5; with
+no `on_wrap` set, auto mode starts a new session.
 
 ## Crash recovery
 `SW recover --project <project> --export <the one chat export the user picked>` reads only that file, removes private
