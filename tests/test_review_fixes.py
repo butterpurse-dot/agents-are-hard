@@ -315,10 +315,11 @@ class Finding5And6Docs(unittest.TestCase):
             self.assertIn(role, " ".join(text.split()), name)
 
     def test_auto_only_sections_say_so(self):
-        """Triggers, section 2, section 4 and section 5 run only in auto mode; each heading says so."""
-        for heading in ("Triggers", "2. ", "4. ", "5. "):
+        """Triggers and section 2 run only in auto mode; sections 4 and 5 only when a wrap ends in a new session."""
+        for heading, scope in (("Triggers", "auto mode only"), ("2. ", "auto mode only"), ("4. ", "new-session only"),
+                               ("5. ", "new-session only")):
             first = self.section(self.wrap, heading).splitlines()[0]
-            self.assertIn("auto mode only", first, first)
+            self.assertIn(scope, first, first)
 
     def test_on_demand_prompt_lives_in_the_handoff(self):
         """verify reads the prompt from `## RESUME PROMPT` in the handoff; no doc may send it to a loose file."""
@@ -329,9 +330,9 @@ class Finding5And6Docs(unittest.TestCase):
 
     def test_completion_list_is_per_mode(self):
         completion = self.section(self.wrap, "Completion")
-        for step in ("§2", "§4", "§5"):
+        for step, scope in (("§2", "auto mode only"), ("§4", "new-session only"), ("§5", "new-session only")):
             line = next(l for l in completion.splitlines() if l.lstrip("- ").startswith(step))
-            self.assertIn("auto mode only", line, line)
+            self.assertIn(scope, line, line)
 
 
 # --------------------------------------------------------------------------- 7, 8

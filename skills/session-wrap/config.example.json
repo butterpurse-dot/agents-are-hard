@@ -1,4 +1,5 @@
 {
+  "on_wrap": "new-session",
   "mode": "auto",
   "successor": {
     "enabled": true,

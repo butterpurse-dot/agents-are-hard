@@ -29,8 +29,9 @@ USE
             It reads only that file, removes private details, and saves a new draft marked UNVERIFIED.
             Your current handoff is never replaced; review the draft first. Other formats are refused.
   Check:    python3 ~/.agents/skills/session-wrap/bin/session_wrap.py --tool <claude|copilot|codex> check
-  Automatic mode (start the next session and archive this one by itself) stays available: set
-  "mode": "auto" in ~/.config/session-wrap/config.json (see skills/session-wrap/WRAP.md).
+  No copy and paste: say "start a new session", or put {"on_wrap": "new-session"} in
+  ~/.config/session-wrap/config.json so every wrap opens the next session and archives the old chat
+  (where your tool can; see README, "Hands-free handoff"). "mode": "auto" also wraps by itself when the chat is full.
 
   Each tool keeps its own handoffs: Claude Code in its project memory folder, others in
   ~/.session-wrap/<tool>/memory. Copilot handoffs keep full file paths; Claude handoffs keep file links.

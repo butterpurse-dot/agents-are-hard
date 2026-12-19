@@ -40,11 +40,20 @@ python ~/.agents/skills/session-wrap/bin/session_wrap.py --tool claude recover -
 It reads only that file, removes keys, tokens, emails and home paths, and saves a new draft marked UNVERIFIED.
 Your current handoff is never replaced. Read the draft before you copy anything from it.
 
-## Hands-free mode
+## Hands-free handoff
 
-Off by default; the README shows how to turn it on and which tools support it. Two details live here.
+The README shows how to turn it on and which tools support it. Two switches, each on its own:
 
-**The 70% check.** Claude Code tells the skill how full the chat is only through a hook. Add this to
+| Setting | What it changes | Default |
+|---|---|---|
+| `"on_wrap": "new-session"` | every wrap ends by opening the next session and archiving this one | `prompt-only`: print the prompt |
+| `"mode": "auto"` | wraps also run by themselves when the chat is nearly full | `on-demand`: only when you ask |
+
+Saying "start a new session" opens a new one for that wrap whatever `on_wrap` says. With `"mode": "auto"` and no
+`on_wrap`, wraps end with a new session, as they always did. The full example is
+[`config.example.json`](../skills/session-wrap/config.example.json).
+
+**The 70% check (auto mode).** Claude Code tells the skill how full the chat is only through a hook. Add this to
 `~/.claude/settings.json` under `hooks`, for both `PostToolUse` and `UserPromptSubmit`
 (Windows: `py -3` in place of `python3`):
 

@@ -20,6 +20,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join("bin", "session_wrap.py")
 
 TAG_FOO = "\u2605READ FIRST FOR FOO (current)\u2605"
+PREV = "Previous chat: claude s-0"
+SECTIONS = ("## State (verified)", "## In flight", "## NOT done / unproven", "## Next steps",
+            "## Decisions / rules", "## How to resume")
+
+
+def handoff_text(prompt):
+    """A handoff that passes verify, whose resume prompt is `prompt` (plus a Previous chat line if it has none)."""
+    if "Previous chat:" not in prompt:
+        prompt += "\n" + PREV
+    return "# handoff\n\n" + "\n\nx\n\n".join(SECTIONS) + "\n\nx\n\n## RESUME PROMPT\n```\n%s\n```\n" % prompt
 
 
 class Base(unittest.TestCase):
@@ -43,9 +53,10 @@ class Base(unittest.TestCase):
             handle.write(text)
 
     def prompt_file(self, text="Resume the work."):
+        """The handoff passed as --prompt-file: successor only starts from one that passes verify."""
         path = os.path.join(self.tmp, "prompt.md")
         with open(path, "w", encoding="utf-8") as handle:
-            handle.write(text)
+            handle.write(handoff_text(text))
         return path
 
     def run_cli(self, *args, home=None, extra_env=None):
@@ -250,7 +261,7 @@ class TestSuccessor(Base):
             self.assertIn(mode, data["spawn_request"])
             self.assertEqual(data["title"], "foo successor GEN 2")
             self.assertEqual(data["tags"], ["successor", "foo"])
-            expected_prompt = prompt_text + "\n\n" + "\n".join(
+            expected_prompt = prompt_text + "\n" + PREV + "\n\n" + "\n".join(
                 [
                     "SUCCESSOR GEN 2 of chain started by ses123.",
                     "Work the handoff's Next steps; claim on coord first; never "
@@ -267,8 +278,7 @@ class TestSuccessor(Base):
     def test_handoff_as_prompt_file_uses_its_resume_prompt(self):
         """WRAP.md §3-§4: the handoff is passed as --prompt-file; the prompt is its ## RESUME PROMPT block."""
         self.write_config({"successor": {}})
-        handoff = self.prompt_file("# handoff\n\n## Next steps\nstate\n\n## RESUME PROMPT\n```\nResume foo.\n"
-                                   "Previous chat: claude s-1\n```\n")
+        handoff = self.prompt_file("Resume foo.\nPrevious chat: claude s-1")
         data = json.loads(self.run_cli("successor", "--project", "foo", "--prompt-file", handoff,
                                        "--gen", "1").stdout)
         self.assertTrue(data["prompt"].startswith("Resume foo.\nPrevious chat: claude s-1\n\nSUCCESSOR GEN 1"),
@@ -364,7 +374,7 @@ class TestSuccessor(Base):
         self.assertEqual(argv[2], "2")
         self.assertEqual(argv[3], "default")
         self.assertEqual(argv[4], "foo successor GEN 2")
-        self.assertTrue(argv[5].startswith("P body\n\nSUCCESSOR GEN 2"))
+        self.assertTrue(argv[5].startswith("P body\n" + PREV + "\n\nSUCCESSOR GEN 2"), argv[5])
 
     def test_placeholder_in_prompt_not_expanded_twice(self):
         self.write_config({"successor": {"harness": "command", "permission_mode": "acceptEdits",
@@ -787,7 +797,7 @@ class TaskTitleTest(unittest.TestCase):
                 handle.write(_j.dumps({"successor": {"enabled": True, "harness": "claude-rc",
                                                      "permission_mode": "bypassPermissions", "max_gen": 5}}))
             with open(pf, "w") as handle:
-                handle.write("Resume foo.")
+                handle.write(handoff_text("Resume foo."))
             env = dict(os.environ, SESSION_WRAP_CONFIG=cfg)
             out = subprocess.run([sys.executable, os.path.join(ROOT, SCRIPT), "successor", "--project", "foo", "--prompt-file", pf, "--gen", "2",
                                   "--parent", "local_x", "--task", "  host-a   reboot proof "], capture_output=True, text=True, env=env)

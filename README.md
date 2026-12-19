@@ -21,7 +21,7 @@ Games fixed this long ago with save points. This gives your agent one, and a pro
 1. **While you work,** the agent keeps a short "where I am" note after every step. A crash costs one step, not the
    afternoon.
 2. **When you say "wrap up",** it writes a full handoff, checks that nothing is missing, and gives you one prompt
-   to paste into your next chat.
+   to paste into your next chat, or opens that chat for you (see [hands-free handoff](#hands-free-handoff-no-copy-and-paste)).
 3. **When the next chat starts,** in any folder, it reads the handoff first. If the last chat died without wrapping
    up, it says so and points at the last note.
 
@@ -111,47 +111,44 @@ settings for you.
 - **A chat crashed:** export it and ask the agent to recover it. You get a draft marked UNVERIFIED to check first.
   [How it works](docs/how-it-works.md) has the command.
 
-Nothing is started, closed or sent anywhere unless you turn on hands-free mode.
+By default a wrap ends with a prompt for you to paste. The next section turns that into a new session by itself.
 
-## Hands-free mode: no copy and paste
+## Hands-free handoff: no copy and paste
 
-Turn it on and a wrap does the rest: it writes the handoff, starts the next session with the prompt already typed
-in, checks the new session is running, and then archives the old one. You never open or type into the new chat.
+Say "start a new session" and the agent wraps up, opens the next session with the handoff already loaded, checks it
+is running, and archives the old chat. You never copy, paste or close anything.
 
-Put this in `~/.config/session-wrap/config.json` (the full example is
-[`config.example.json`](skills/session-wrap/config.example.json)):
+To make every "wrap up" end that way, add one line to `~/.config/session-wrap/config.json`:
 
 ```json
-{
-  "mode": "auto",
-  "successor": {"harness": "claude-rc", "permission_mode": "default", "max_gen": 5},
-  "auto_wrap": {"pct": 70, "window_tokens": 200000}
-}
+{"on_wrap": "new-session"}
 ```
 
-- **When it wraps:** when you say "wrap up", when the agent's own work is done, or when the chat is 70% full
-  (`pct` of `window_tokens`; set that to your model's limit). The 70% check needs one more hook, the
-  `autowrap-check` line in [how it works](docs/how-it-works.md#hands-free-mode).
-- **Permissions:** the new session starts with the `permission_mode` you set, nothing more. `default` asks you
-  before risky steps; change it only if you mean to.
+Without that line, a plain "wrap up" still just prints the prompt, and "start a new session" still does it all for
+that one time.
 
 **Which tools can do it:**
 
-| Where you work | Starts the next session | Archives the old one |
+| Where you work | Opens the next session | Archives the old chat |
 |---|---|---|
 | Claude desktop app | yes | yes |
 | Claude Code with Remote Control | yes, after a one-time setup (WRAP.md, "Adapter: claude-rc") | yes |
-| Codex, opencode or any other command-line agent | yes (`"harness": "command"`) | no: it tells you to close the old one |
-| Claude Code in a plain terminal, Copilot | no | no: you get the prompt to paste, as without this mode |
+| Codex, opencode or any other command-line agent | yes, with `"successor": {"harness": "command", ...}` | no: it tells you to close it |
+| Claude Code in a plain terminal, Copilot | no: you get the prompt to paste | no |
 
 **Brakes built in:**
 
-- **A chain stops by itself.** At most `max_gen` sessions in a row (5 unless you change it), and a session that
-  changed nothing does not start another.
-- **No session for nothing.** If only you can do what is left (a payment, a login), it stops and tells you.
-- **No doubles.** The same next session is never started twice within an hour.
-- **One switch per project.** `"projects": {"shop": {"successor": {"enabled": false}}}` turns it off for one project.
-- **Typos fail loudly.** An unknown setting is an error, so a typo never leaves it running by accident.
+- **Nothing starts from a bad handoff.** If the handoff would fail its own check (a missing section, unfinished
+  notes, no prompt), no session starts and you are told why.
+- **The old chat stays until the new one runs.** If the new session cannot start, you get the prompt instead.
+- **Permissions stay yours.** The new session gets the `permission_mode` you set (`default` asks before risky steps).
+- **A chain stops by itself.** At most `max_gen` sessions in a row (5 unless you change it), a session that changed
+  nothing starts no other, and the same next session is never started twice within an hour.
+- **One switch per project, and typos fail.** `"projects": {"shop": {"successor": {"enabled": false}}}` turns it off
+  for one project. A misspelled setting is an error, so it never runs by accident.
+
+**Want it to wrap by itself too?** `"mode": "auto"` also wraps when the chat is 70% full, then ends the same way.
+[How it works](docs/how-it-works.md#hands-free-handoff) has that setup and the full example config.
 
 ## Works with
 

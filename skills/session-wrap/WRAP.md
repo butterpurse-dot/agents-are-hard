@@ -15,14 +15,26 @@ project's tables for another).
 
 **Redact before ANY save** (heartbeat, handoff memory, `desk_rules.md`/`desk_now.md`, DB rows, resume prompt): strip API keys, tokens, passwords, private keys, wallet addresses, account balances, live position sizes, anything identifying live trading accounts. Write `<REDACTED — see vault>` or paraphrase ("live balance verified, not recorded here"). Naming WHERE the real value lives is fine; the value is not.
 
-## Modes (owner 2026-12-08)
-- **on-demand** (default): save the handoff (§0-§1, §3), run `SW verify --project <proj>`, show the user the resume
-  prompt it prints and tell them to start a new top-level chat with it. Nothing else: the wrap does not start or
-  archive chats, turn on remote control, change permissions, or write to an external service (§2 is skipped, §4-§5
-  do not run; `SW successor` answers `SUCCESSOR OFF: on-demand mode`). Handoffs keep each tool's own file references:
-  Claude Code file links (pass `--file <name>` to retag), Copilot full paths (pass `--file <full path>`).
-- **auto**: the user sets `"mode": "auto"` in the config. Then Triggers, §2 and §4-§5 below apply. A config written
-  before modes existed that sets `successor`, `auto_wrap` or `projects` counts as auto, so an upgrade changes nothing.
+## Two switches: when a wrap runs, and how it ends (owner 2026-12-08, 2026-12-18)
+**How a wrap ends** (`on_wrap`), on its own, whatever the mode:
+- **prompt-only** (default): save the handoff (§0-§1, §3), run `SW verify --project <proj>`, show the user the resume
+  prompt it prints and tell them to start a new top-level chat with it. Nothing is started or archived.
+- **new-session**: the same, then §4 starts the next session with that prompt and §5 archives this one last, once the
+  new one is confirmed running. No copy and paste.
+- **The user asks for a new session** ("start a new session", "new chat", "hand off to a new session"): do §4-§5 for
+  this wrap even when `on_wrap` is prompt-only, passing `--user-asked` to `SW successor`. A plain "wrap up" follows
+  `on_wrap`.
+- If `SW successor` prints `SUCCESSOR OFF` or your tool cannot start or archive sessions (§4 adapters), fall back to
+  prompt-only for this wrap and tell the user in one line why. Never archive this chat unless a new one is running.
+
+**When a wrap runs** (`mode`):
+- **on-demand** (default): when the user asks, or calls the skill.
+- **auto**: also by itself (Triggers below: the chat is nearly full, or the budget gate says stop), and §2 runs. With
+  no `on_wrap` set, auto mode ends wraps with a new session, as it always did. A config written before modes existed
+  that sets `successor`, `auto_wrap` or `projects` counts as auto, so an upgrade changes nothing.
+
+In every case: no external service is written to unless §2 applies, and handoffs keep each tool's own file references:
+Claude Code file links (pass `--file <name>` to retag), Copilot full paths (pass `--file <full path>`).
 
 ## Resume in the new chat (owner 2026-12-08: the old session is archived after the new one starts from the handoff, and the new one is not a child)
 1. Check this chat is top-level: not a subagent, a forked branch, or a child session of the old chat (Claude desktop
@@ -57,7 +69,8 @@ Review it with the user; copy only what you verified into the handoff, then reta
   (save the resume prompt only).
 - `max_gen`: chain cap (default 5). `memory_dir`: where handoffs live (default `~/.claude/projects/<home-slug>/memory`).
 - `auto_wrap`: `{enabled, pct, window_tokens, gate_cmd, project_cmd}` for the AUTO-WRAP hook (see Triggers; `project_cmd` names the project from `{cwd}`, else the git top-level folder name); per-project override as for `successor`.
-- `mode`: `on-demand` (default) or `auto` (see Modes).
+- `mode`: `on-demand` (default) or `auto`; `on_wrap`: `prompt-only` (default; `new-session` when mode is auto) or
+  `new-session` (see Two switches).
 - Unknown keys are an error (a typo never silently leaves the successor on). Project keys match case-insensitively.
 - Check what applies: `SW config --project <proj>`.
 
@@ -108,7 +121,7 @@ tables are per project: never write one project's tables for another. A project 
 
 ## 3. Write the RESUME PROMPT (both modes)
 Write the prompt for the next chat as a fenced block under a `## RESUME PROMPT` heading inside the handoff itself, never
-in a separate file. `SW verify` reads it there and prints it; in on-demand mode show that printed prompt to the user.
+in a separate file. `SW verify` reads it there and prints it; with prompt-only, show that printed prompt to the user.
 In auto mode §4 passes the handoff as `--prompt-file`, and the script takes the same fenced block from it. The
 SessionStart hook already injects the handoff pointer, so this prompt adds only: reload-checks + the OPEN decision(s).
 Template:
@@ -122,7 +135,7 @@ Previous chat: <tool> <session id, or its title if the tool shows no id>
 ```
 The `Previous chat:` line is required: `SW verify` fails without it. Keep it SHORT — pointers + decisions, not a state dump (state lives in the handoff memory + DB; don't duplicate → context pollution).
 
-## 4. Successor session (auto mode only; on-demand stops after §3 and `SW verify`) (owner 2026-11-15 16:06: "sessionwrap on getting triggered should open a no permissions remote enabled session. I don't want to type into a new session"; 2026-11-16: the user chooses the permissions and can turn this off)
+## 4. Successor session (new-session only: `on_wrap` new-session, or the user asked; otherwise stop after §3 and `SW verify`) (owner 2026-11-15 16:06: "sessionwrap on getting triggered should open a no permissions remote enabled session. I don't want to type into a new session"; 2026-11-16: the user chooses the permissions and can turn this off)
 By default every wrap ends by starting the next session itself, already given the §3 prompt, in the permission mode from the user config. The owner never opens or types into it. Do it with tools, never by asking the owner.
 
 1. **Should a successor exist?**
@@ -130,7 +143,7 @@ By default every wrap ends by starting the next session itself, already given th
    - Do NOT spawn when the only open items are owner-only (money, logins) or other owners' rows. Then report, list the blockers, and stop.
    - Chain guard: if this session is itself a successor (its first prompt says `SUCCESSOR GEN n`) and it changed nothing (no commit, deploy or file write besides the handoff), do not spawn. A chain that does no work stops.
    - The harness's own lineage limit also applies (Claude: `get_session` (no id) → `lineage.depth`/`limit`; if depth ≥ limit − 1, do not spawn; say so).
-2. **Ask the script:** `SW successor --project <proj> --prompt-file <the handoff file> --gen <n+1> --parent <this session id> --task "<first next step, plain words, <= 50 chars>"`.
+2. **Ask the script:** `SW successor --project <proj> --prompt-file <the handoff file> [--user-asked] --gen <n+1> --parent <this session id> --task "<first next step, plain words, <= 50 chars>"`.
    The title it prints (owner 2026-11-21: "proper traceable naming easy to read and understand") reads e.g. `shop: host-a reboot proof (successor GEN 2, 11-21 00:50)`: project, what it works on, GEN, when. Use it unchanged.
    - `SUCCESSOR OFF: ...` (switched off in config, past `max_gen`, or harness `none`): do not spawn. Record the line in the handoff and stop.
    - harness `command`: the script starts it detached and prints `pid` and `log` (the same GEN is not started twice within an hour). Verify the log shows the agent started.
@@ -182,7 +195,7 @@ Run the wrap in a turn the owner's (or the starting session's) own message start
 6. If `start_session` says this turn cannot start a session because it is a Remote Control turn, use **Adapter: claude-rc** (the spawner root creates top-level sessions). If it refuses because an automated event started this turn (a background-task notification, a side-session or CI event, a scheduled wake), do not use claude-rc or any other spawner: that routes around the app's refusal. Propose the successor instead: `start_session` with `initiation` "own_initiative", the same title and prompt (one click by the owner starts it); write the card's task_id into the handoff's Successor line and keep this thread open (§5, successor not live). A classifier or owner refusal is reported, never routed around.
 7. Follow-ups found during the wrap go into the handoff's Next steps or a fleet job, not into own_initiative session cards: the owner reads a card as an approval request (owner 2026-11-21).
 
-## 5. Close this thread (auto mode only; in on-demand mode the new chat archives the old one, see Resume) (owner 2026-11-16 16:18: "The main thread needs to get archived if that is the right thing to do")
+## 5. Close this thread (new-session only; with prompt-only the new chat archives the old one, see Resume) (owner 2026-11-16 16:18: "The main thread needs to get archived if that is the right thing to do")
 After §4 is verified, archive this session when ALL of these hold: the successor is live and detached (or no successor is needed), the handoff names every open item, and this session has no job still running that only it watches (background shells, waits, subagents). Remove its watchdog entries first. Then archive as the last action, after the final chat line: desktop `archive_session` "self"; claude-rc / Remote
 Control `get_session` with no id (its `ccr.id`, e.g. `session_01...`) then `archive_session` with that id. A session that
 never archives (the wrapped one left running) is a gap: the next wrap or the lead that finds it archives it.
@@ -194,5 +207,5 @@ Do not archive while the owner is mid-conversation in this thread, or when the s
 - §1: `SW retag` printed `RETAGGED` (with `removed 1` or more unless the project is new); `SW audit` has no FAIL for this project.
 - §2 (auto mode only): for a DB project, `SELECT max(created_at) FROM session_handoff;` ≈ now + the row counts you wrote. For memory-only, say so.
 - §3: the resume prompt is in the handoff under `## RESUME PROMPT`; `SW verify --project <proj>` printed VERIFIED and the prompt, which the user was shown.
-- §4 (auto mode only): successor id (or pid) + the configured permission mode + live proof (claude-rc: connected + ≥1 assistant event quoted from `get_session`/`list_events`), or the documented reason no successor was started (`SUCCESSOR OFF` line, owner-only items, chain guard, lineage cap, SUCCESSOR FAILED). The successor is top-level (detached), not a child of this thread.
-- §5 (auto mode only): this thread archived as the last action, or the one-line reason it stays open.
+- §4 (new-session only): successor id (or pid) + the configured permission mode + live proof (claude-rc: connected + ≥1 assistant event quoted from `get_session`/`list_events`), or the documented reason no successor was started (`SUCCESSOR OFF` line, owner-only items, chain guard, lineage cap, SUCCESSOR FAILED). The successor is top-level (detached), not a child of this thread.
+- §5 (new-session only): this thread archived as the last action, or the one-line reason it stays open.
