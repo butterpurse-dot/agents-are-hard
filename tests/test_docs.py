@@ -91,8 +91,8 @@ class Docs(unittest.TestCase):
     def test_readme_hands_free_config_is_valid(self):
         block = read("README.md").split("## Hands-free handoff", 1)[1].split("```json", 1)[1].split("```", 1)[0]
         out = json.loads(self._config_ok(block))
-        self.assertEqual((out["config_found"], out["mode"], out["on_wrap"], out["successor"]["permission_mode"]),
-                         (True, "on-demand", "new-session", "default"))  # no automatic mode needed
+        self.assertEqual((out["config_found"], out["mode"], out["on_wrap"]),
+                         (True, "on-demand", "prompt-only"))  # the README's one-line opt-out
 
 if __name__ == "__main__":
     unittest.main()

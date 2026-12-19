@@ -66,13 +66,23 @@ class NewSession(unittest.TestCase):
         self.assertTrue(self.started(proc), proc.stdout)
         self.assertIn("Resume shop.\\nPrevious chat: claude s-9", proc.stdout)  # the handoff's own prompt
 
-    def test_default_prints_the_prompt_only(self):
+    def test_default_starts_a_new_session(self):
+        """Owner 2026-12-19: on by default, with no config at all and with a config that does not set on_wrap."""
+        self.assertTrue(self.started(self.successor()))
         self.config({})
-        proc = self.successor()
-        self.assertIn("SUCCESSOR OFF: on_wrap is prompt-only", proc.stdout)
+        self.assertEqual(json.loads(self.run_sw("config", "--project", "shop").stdout)["on_wrap"], "new-session")
+        self.assertTrue(self.started(self.successor()))
 
-    def test_user_asking_for_a_new_session_starts_one(self):
-        self.config({})
+    def test_user_can_turn_it_off_for_this_session(self):
+        for cfg in ({}, {"on_wrap": "new-session"}):
+            self.config(cfg)
+            proc = self.successor(None, "--prompt-only")
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("SUCCESSOR OFF: the user asked for the prompt only in this session", proc.stdout)
+
+    def test_prompt_only_config_opts_out_unless_the_user_asks(self):
+        self.config({"on_wrap": "prompt-only"})
+        self.assertIn("SUCCESSOR OFF: on_wrap is prompt-only", self.successor().stdout)
         self.assertTrue(self.started(self.successor(None, "--user-asked")))
 
     def test_explicit_prompt_only_wins_over_automatic_mode(self):
@@ -122,8 +132,8 @@ class NewSession(unittest.TestCase):
     def test_installer_says_how_a_wrap_ends(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("SESSION_WRAP", "CLAUDE"))}
         env.update(HOME=self.tmp, USERPROFILE=self.tmp, SESSION_WRAP_CONFIG=self.cfg)
-        for cfg, words in (({"on_wrap": "new-session"}, "opening the next session"),
-                           ({}, "Say 'start a new session'")):
+        for cfg, words in (({}, "opening the next session"), ({"on_wrap": "new-session"}, "opening the next session"),
+                           ({"on_wrap": "prompt-only"}, "Say 'start a new session'")):
             self.config(cfg)
             out = subprocess.run([sys.executable, os.path.join(ROOT, "install.py"), "--dry-run"], env=env,
                                  capture_output=True, text=True, encoding="utf-8").stdout

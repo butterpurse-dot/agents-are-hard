@@ -21,7 +21,7 @@ Games fixed this long ago with save points. This gives your agent one, and a pro
 1. **While you work,** the agent keeps a short "where I am" note after every step. A crash costs one step, not the
    afternoon.
 2. **When you say "wrap up",** it writes a full handoff, checks that nothing is missing, and gives you one prompt
-   to paste into your next chat, or opens that chat for you (see [hands-free handoff](#hands-free-handoff-no-copy-and-paste)).
+   for your next chat, then opens that chat for you (see [hands-free handoff](#hands-free-handoff-no-copy-and-paste)).
 3. **When the next chat starts,** in any folder, it reads the handoff first. If the last chat died without wrapping
    up, it says so and points at the last note.
 
@@ -106,26 +106,25 @@ settings for you.
 
 ## Use
 
-- **Stopping:** say "wrap up" (or `/session-wrap`), then paste the prompt it prints into a new chat.
+- **Stopping:** say "wrap up" (or `/session-wrap`). The next chat opens by itself where your tool can; otherwise
+  paste the prompt it prints into a new chat.
 - **Starting:** nothing to do. The new chat is told which handoff to read.
 - **A chat crashed:** export it and ask the agent to recover it. You get a draft marked UNVERIFIED to check first.
   [How it works](docs/how-it-works.md) has the command.
 
-By default a wrap ends with a prompt for you to paste. The next section turns that into a new session by itself.
 
 ## Hands-free handoff: no copy and paste
 
-Say "start a new session" and the agent wraps up, opens the next session with the handoff already loaded, checks it
-is running, and archives the old chat. You never copy, paste or close anything.
+This is on by default. Say "wrap up" (or "start a new session") and the agent saves the handoff, opens the next
+session with it already loaded, checks it is running, and archives the old chat. You never copy, paste or close
+anything.
 
-To make every "wrap up" end that way, add one line to `~/.config/session-wrap/config.json`:
+- **Just this once:** say "just give me the prompt" and the rest of that session only prints the prompt.
+- **Never:** add one line to `~/.config/session-wrap/config.json`. "Start a new session" still works for that one time.
 
 ```json
-{"on_wrap": "new-session"}
+{"on_wrap": "prompt-only"}
 ```
-
-Without that line, a plain "wrap up" still just prints the prompt, and "start a new session" still does it all for
-that one time.
 
 **Which tools can do it:**
 

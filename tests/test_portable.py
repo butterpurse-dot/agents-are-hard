@@ -264,9 +264,11 @@ class TestSaveResume(Base):
         self.assertIn("WARN pointer to a missing file: project_a_handoff_2.md", out)
         self.assertIn("UNWRAPPED HEARTBEAT", out)
 
-    def test_on_demand_starts_nothing(self):
+    def test_prompt_only_starts_nothing(self):
+        cfg = os.path.join(self.tmp, "c.json")
+        self.write(cfg, json.dumps({"on_wrap": "prompt-only"}))
         prompt = self.handoff(self.tmp, "p.md")
-        proc = self.sw("successor", "--project", "shop", "--gen", "1", "--prompt-file", prompt)
+        proc = self.sw("successor", "--project", "shop", "--gen", "1", "--prompt-file", prompt, SESSION_WRAP_CONFIG=cfg)
         self.assertEqual(proc.returncode, 0)
         self.assertIn("SUCCESSOR OFF: on_wrap is prompt-only", proc.stdout)
 
@@ -276,7 +278,7 @@ class TestSaveResume(Base):
         self.write(cfg, json.dumps({"successor": {"harness": "none"}}))
         proc = self.sw("successor", "--project", "shop", "--gen", "1", "--prompt-file", prompt, SESSION_WRAP_CONFIG=cfg)
         self.assertIn("SUCCESSOR OFF: harness none", proc.stdout)
-        self.write(cfg, json.dumps({"mode": "on-demand", "successor": {"harness": "none"}}))
+        self.write(cfg, json.dumps({"mode": "on-demand", "on_wrap": "prompt-only", "successor": {"harness": "none"}}))
         proc = self.sw("successor", "--project", "shop", "--gen", "1", "--prompt-file", prompt, SESSION_WRAP_CONFIG=cfg)
         self.assertIn("prompt-only", proc.stdout)
 

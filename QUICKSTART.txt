@@ -18,8 +18,8 @@ SETUP
   Preview any of these with --dry-run.
 
 USE
-  Save:     in a chat, say "wrap up" (or /session-wrap). The agent writes the handoff, checks it, and prints a
-            resume prompt. Nothing is started, archived or sent anywhere.
+  Save:     in a chat, say "wrap up" (or /session-wrap). The agent writes the handoff, checks it, then opens
+            the next session with it (or prints a resume prompt where your tool cannot).
   Resume:   start a NEW top-level chat (not a subagent or branch of the old one) and paste the prompt.
             The new chat checks it is top-level, reads the handoff, then archives the old chat if your tool
             can; if not, it tells you to close the old chat yourself.
@@ -29,9 +29,10 @@ USE
             It reads only that file, removes private details, and saves a new draft marked UNVERIFIED.
             Your current handoff is never replaced; review the draft first. Other formats are refused.
   Check:    python3 ~/.agents/skills/session-wrap/bin/session_wrap.py --tool <claude|copilot|codex> check
-  No copy and paste: say "start a new session", or put {"on_wrap": "new-session"} in
-  ~/.config/session-wrap/config.json so every wrap opens the next session and archives the old chat
-  (where your tool can; see README, "Hands-free handoff"). "mode": "auto" also wraps by itself when the chat is full.
+  No copy and paste (on by default): a wrap opens the next session with the handoff and archives the old chat,
+  where your tool can (see README, "Hands-free handoff"). Say "just give me the prompt" to skip it for one
+  session, or put {"on_wrap": "prompt-only"} in ~/.config/session-wrap/config.json to turn it off.
+  "mode": "auto" also wraps by itself when the chat is full.
 
   Each tool keeps its own handoffs: Claude Code in its project memory folder, others in
   ~/.session-wrap/<tool>/memory. Copilot handoffs keep full file paths; Claude handoffs keep file links.

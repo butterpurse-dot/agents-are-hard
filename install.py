@@ -314,15 +314,15 @@ def _config_mode(home):
         with open(path, "r", encoding="utf-8") as handle:
             cfg = json.load(handle)
     except (OSError, ValueError):
-        return "on-demand", "prompt-only", None
+        return "on-demand", "new-session", None
     if not isinstance(cfg, dict):
-        return "on-demand", "prompt-only", path
+        return "on-demand", "new-session", path
     # the same rules as session_wrap.py effective_mode and effective_on_wrap
     if "mode" in cfg:
         mode = cfg["mode"]
     else:
         mode = "auto" if any(k in cfg for k in ("successor", "auto_wrap", "projects")) else "on-demand"
-    on_wrap = cfg.get("on_wrap") or ("new-session" if mode == "auto" else "prompt-only")
+    on_wrap = cfg.get("on_wrap") or "new-session"
     return mode, on_wrap, path
 
 
@@ -381,9 +381,9 @@ def main(argv=None):
     print("Mode: %s%s" % (mode, " (from %s)" % cfg_path if cfg_path else " (default; no config file)"))
     if on_wrap == "new-session":
         print("  A wrap ends by opening the next session with the handoff and archiving the old chat, where the tool"
-              " can (on_wrap: new-session).")
+              " can. Say 'just give me the prompt' to skip that once, or set \"on_wrap\": \"prompt-only\" to stop it.")
     else:
-        print("  Say 'wrap up' or /session-wrap: it saves a handoff and prints the prompt for your next chat."
+        print("  on_wrap is prompt-only: 'wrap up' saves a handoff and prints the prompt for your next chat."
               " Say 'start a new session' to have it open that chat for you.")
     for note in inst.notes:
         print("NOTE " + note)

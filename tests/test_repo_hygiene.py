@@ -19,6 +19,8 @@ def files():
     for top, dirs, names in os.walk(ROOT):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         for name in names:
+            if name in SKIP_DIRS:  # in a git worktree .git is a file that holds a local path
+                continue
             path = os.path.join(top, name)
             try:
                 with open(path, encoding="utf-8") as handle:
