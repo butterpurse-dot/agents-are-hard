@@ -457,17 +457,16 @@ def cmd_successor(opts, cfg, env):
 
     parent = opts.get("parent") or "unknown"
     task = " ".join((opts.get("task") or "").split())[:50]
-    # owner 2026-11-21: a readable, traceable name: project, what it works on, GEN, when
+    # a readable, traceable name: project, what it works on, GEN, when
     title = ("%s: %s (successor GEN %d, %s)" % (project, task, gen, time.strftime("%m-%d %H:%M"))
              if task else "%s successor GEN %d" % (project, gen))
     tags = ["successor", project]
     chain = "\n".join(
         [
             "SUCCESSOR GEN %d of chain started by %s." % (gen, parent),
-            "Work the handoff's Next steps; claim on coord first; never ask the "
-            "owner. At your end run session-wrap (it spawns GEN %d only if real "
-            "work remains)." % (gen + 1),
-            "If the handoff's next steps need the owner only, report and stop.",
+            "Work the handoff's Next steps. At your end run session-wrap (it starts "
+            "GEN %d only if real work remains)." % (gen + 1),
+            "If only the user can do the next steps, say what waits on them and stop.",
         ]
     )
     prompt = text.rstrip() + "\n\n" + chain
@@ -484,7 +483,7 @@ def cmd_successor(opts, cfg, env):
 
     if harness == "claude-rc":
         spawn_request = (
-            "SPAWN REQUEST (owner rule 2026-11-15 16:06, session-wrap \u00a74). Call create_session with "
+            "SPAWN REQUEST (session-wrap \u00a74). Call create_session with "
             'permission_mode %s, environment_id <ENV>, title "%s", '
             'tags ["successor","%s"], and prompt: <<< %s >>>. '
             "Then reply only with the new session id. Do nothing else."
@@ -514,8 +513,8 @@ def cmd_successor(opts, cfg, env):
     values = {"prompt": prompt, "mode": mode, "project": project, "title": title, "gen": str(gen)}
     argv = [PLACEHOLDER_RE.sub(lambda m: values[m.group(1)], element) for element in command]
 
-    # Checked on every element, so a wrapper (fleet-run ... -- claude) cannot slip one through. Claude successors go
-    # only through the claude-rc harness (the Remote Control spawner); Hermes must never auto-start.
+    # Checked on every element, so a wrapper (some-runner ... -- claude) cannot slip one through. Claude successors go
+    # only through the claude-rc harness (desktop app or Remote Control); the hermes agent never auto-starts.
     names = {os.path.basename(element) for element in argv}
     if "hermes" in names:
         sys.stderr.write("REFUSED: hermes must never auto-start\n")

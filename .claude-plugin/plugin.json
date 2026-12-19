@@ -1,6 +1,6 @@
 {
   "name": "agents-are-hard",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "description": "Agents are hard. Sessions crash, context fills up, and the next chat forgets everything. This gives any AI coding agent a clean handoff: say \"wrap up\" to save a checked one, or crash mid-task and still pick up where you left off.",
   "author": {
     "name": "butterpurse-dot",

@@ -1,6 +1,6 @@
 ---
 name: session-wrap
-description: Save a verified handoff for this session, then either give the user the prompt for their next chat (the default) or start the next session with it and archive this one. Use when the user says "wrap up", "save context", "hand off", "start a new session", "new chat", "/session-wrap", when the context is nearly full, or to recover a crashed chat from an export the user picks. Works in Claude Code, GitHub Copilot, Codex and any tool that reads SKILL.md.
+description: Save a verified handoff for this session, then start the next session with it and archive this one (the default), or give the user the prompt for their next chat when they ask for that or the tool cannot start sessions. Use when the user says "wrap up", "save context", "hand off", "start a new session", "new chat", "/session-wrap", when the context is nearly full, or to recover a crashed chat from an export the user picks. Works in any coding agent that reads SKILL.md (Claude Code, GitHub Copilot, Codex, Gemini CLI, opencode, Kilo Code and others).
 ---
 
 # Session Wrap
@@ -14,12 +14,17 @@ The helper is `bin/session_wrap.py` in the same folder (Python 3.9+, standard li
 `<tool>` is the tool you are running in: `claude`, `copilot`, `codex`, or another short name. Each tool keeps its own
 handoffs, so the tools' saved histories are never combined; `SW check --dir` prints where this tool's handoffs live.
 
+## While you work (every session)
+After each finished step, and before a long or risky one, replace the `## LIVE STATE (heartbeat)` block in the
+project's current handoff file: what just finished, what is running, the next step (under 15 lines, WRAP.md §0). A
+crash then costs one step. The wrap folds the block into the handoff and deletes it.
+
 ## Save (every wrap)
 1. `SW paths --project <project>` prints the handoff path. Write the handoff there from live reads, never from memory,
    with these sections: State (verified), In flight, NOT done / unproven, Next steps, Decisions / rules, How to resume
    (WRAP.md §1). Never write keys, passwords or other secrets into it.
-2. Point the index at it: `SW retag --project <project> --file <file> --hook "<date time: one-line state>"`.
-   Claude Code: pass the file name (the index keeps a file link). Copilot: pass the full path (the index keeps it as
+2. Put it on the list of current handoffs (MEMORY.md): `SW retag --project <project> --file <file> --hook "<date time: one-line state>"`.
+   Claude Code: pass the file name (the list keeps a file link). Copilot: pass the full path (the list keeps it as
    written).
 3. Add a `## RESUME PROMPT` section with the prompt in a ``` fenced block (WRAP.md §3). Its last line names the chat
    to archive: `Previous chat: <tool> <session id, or title if the tool shows no id>`.
@@ -36,7 +41,7 @@ handoffs, so the tools' saved histories are never combined; `SW check --dir` pri
      and paste it. Say in one line why, unless they asked for the prompt.
 
 A wrap never archives this chat unless a new one is running. Prompt-only changes nothing but the handoff files and
-the index.
+the list.
 
 ## Resume (in the new chat)
 1. Make sure this chat is top-level. If you are running as a subagent, a forked branch or a child of another chat,
@@ -52,7 +57,7 @@ no `on_wrap` set, it starts a new session, like any wrap.
 
 ## Crash recovery
 `SW recover --project <project> --export <the one chat export the user picked>` reads only that file, removes private
-details, and saves a new draft marked UNVERIFIED. It never changes the current handoff or the index. If it prints
+details, and saves a new draft marked UNVERIFIED. It never changes the current handoff or the list. If it prints
 `UNSUPPORTED FORMAT`, tell the user which formats work. Review the draft with the user before copying anything into
 the handoff.
 

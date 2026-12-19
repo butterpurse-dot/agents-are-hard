@@ -32,4 +32,11 @@ class Animations(unittest.TestCase):
         with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as handle:
             readme = handle.read()
         for name in load().FILES:
+            if name == "social-preview.svg":  # shown where the repo link is shared, not in the README
+                continue
             self.assertIn("docs/assets/%s" % name, readme)
+
+    def test_social_preview_is_github_size(self):
+        svg = load().FILES["social-preview.svg"]()
+        self.assertIn('width="1280" height="640"', svg)
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, "docs", "assets", "social-preview.png")))

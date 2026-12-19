@@ -11,6 +11,7 @@ Where `python` is not Python 3, run the same with `python3` (Windows: `py -3`). 
 and the animation check. Every test uses a temporary home folder and fake data; nothing touches your real setup.
 
 The README animations in `docs/assets/` are generated. Change `tools/make_animations.py`, then run
-`python tools/make_animations.py` and commit both. CI fails if a committed file differs by one byte.
+`python tools/make_animations.py` and commit both. CI fails if a committed file differs by one byte; check it
+yourself with `python tools/make_animations.py --check`.
 
 A bug fix comes with a test that fails before the fix and passes after it.

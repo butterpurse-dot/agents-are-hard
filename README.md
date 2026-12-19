@@ -1,10 +1,25 @@
 # agents-are-hard
 
+[![tests](https://github.com/butterpurse-dot/agents-are-hard/actions/workflows/ci.yml/badge.svg)](https://github.com/butterpurse-dot/agents-are-hard/actions/workflows/ci.yml)
+![works with any coding agent](docs/assets/badge-agents.svg)
+![Python 3.9+, standard library only](docs/assets/badge-python.svg)
+[![MIT license](docs/assets/badge-license.svg)](LICENSE)
+
 **Clean handoffs between sessions, for any AI coding agent.** Say "wrap up" and the next session starts from a
 checked handoff. If a session crashes or runs out of room instead, it already saved as it went, so the next one still
 picks up where it left off instead of starting from "Hi! How can I help you today?"
 
 ![A long agent session crashes; the next one resumes from the handoff](docs/assets/story.svg)
+
+**Try it in 10 seconds** (Python 3.9+, installs nothing, touches only a temp folder):
+
+```
+git clone https://github.com/butterpurse-dot/agents-are-hard.git
+cd agents-are-hard
+python demo.py
+```
+
+It plays three sessions: one wraps up, one dies mid-task, and the third is told exactly where to pick up.
 
 ## The story you already know
 
@@ -20,8 +35,9 @@ Games fixed this long ago with save points. This gives your agent one, and a pro
 
 1. **While you work,** the agent keeps a short "where I am" note after every step. A crash costs one step, not the
    afternoon.
-2. **When you say "wrap up",** it writes a full handoff, checks that nothing is missing, and gives you one prompt
-   for your next chat, then opens that chat for you (see [hands-free handoff](#hands-free-handoff-no-copy-and-paste)).
+2. **When you say "wrap up",** it writes a full handoff, checks that nothing is missing, and opens the next chat
+   with it loaded (see [hands-free handoff](#hands-free-handoff-no-copy-and-paste)). Where your tool can't open
+   chats, you get one prompt to paste instead.
 3. **When the next chat starts,** in any folder, it reads the handoff first. If the last chat died without wrapping
    up, it says so and points at the last note.
 
@@ -131,7 +147,7 @@ anything.
 | Where you work | Opens the next session | Archives the old chat |
 |---|---|---|
 | Claude desktop app | yes | yes |
-| Claude Code with Remote Control | yes, after a one-time setup (WRAP.md, "Adapter: claude-rc") | yes |
+| Claude Code with Remote Control | yes, after a one-time setup for a stronger permission mode (WRAP.md, "Adapter: Remote Control") | yes |
 | Codex, opencode or any other command-line agent | yes, with `"successor": {"harness": "command", ...}` | no: it tells you to close it |
 | Claude Code in a plain terminal, Copilot | no: you get the prompt to paste | no |
 
@@ -151,7 +167,7 @@ anything.
 
 ## Works with
 
-| Agent | How the new chat finds the handoff | Tried for real |
+| Agent | How the new chat finds the handoff | Run by hand with a real agent (Nov 2026) |
 |---|---|---|
 | Claude Code | runs a check by itself at start | yes: check ran, skill listed |
 | GitHub Copilot CLI | runs a check by itself at start | install tested; not run live |
@@ -162,7 +178,9 @@ anything.
 | Kilo Code | one line in its instructions file | skill listed; line not run live |
 | Anything else | one line in its instructions file | no |
 
-Any model works. A check the tool runs by itself is stronger than a line the model has to follow.
+Any model works. A check the tool runs by itself is stronger than a line the model has to follow. The installers are
+tested in CI too (`install.py` on Ubuntu and Windows, `install.sh` on Ubuntu); the right column is what the author
+ran by hand with the real agent.
 
 ## Limits
 
@@ -180,6 +198,11 @@ One command, from the repo root, on Linux, macOS and Windows. CI runs it on ever
 3.10 and 3.13, and Windows with Python 3.9 and 3.13. The pictures above are drawn by `tools/make_animations.py`
 from code alone, and CI checks every byte still matches. See [CONTRIBUTING.md](CONTRIBUTING.md) and
 [how it works](docs/how-it-works.md).
+
+## Help it reach someone
+
+If it saved you one "let me explain everything again", a star helps other people find it. Ideas and fixes are welcome:
+start with the [good first issues](docs/good-first-issues.md).
 
 ## License
 

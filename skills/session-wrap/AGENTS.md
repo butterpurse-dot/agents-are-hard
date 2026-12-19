@@ -1,12 +1,12 @@
 # session-wrap
 
-Model-neutral end-of-session closeout: handoff memory, index tag, project state sync, resume prompt, and an optional
-successor session in a user-chosen permission mode.
+Clean handoffs for any coding agent: notes while it works, a checked handoff at "wrap up", a resume prompt, and the
+next session started for you (on by default; `"on_wrap": "prompt-only"` turns it off) in the permission mode you choose.
 
 - Procedure for any agent: `WRAP.md`. WRAP.md is the full procedure and wins over SKILL.md where the two differ.
 - Entry point for every tool (Claude Code, Copilot, Codex, ...): `SKILL.md`, the short form of WRAP.md.
-- Deterministic helper: `python3 bin/session_wrap.py [--tool <tool>] {paths,config,retag,verify,check,recover,salvage,successor,audit,pointers,autowrap-check}` (Python 3.9+, stdlib only; Windows: `python` or `py -3`). Linux/macOS installs also get the shim ~/.local/bin/session_wrap.py.
-- User config: `~/.config/session-wrap/config.json` (`mode` on-demand (default) or auto; successor `enabled`, `permission_mode`, `harness`, `max_gen`,
+- Deterministic helper: `python bin/session_wrap.py [--tool <tool>] {paths,config,retag,verify,check,recover,salvage,successor,audit,pointers,autowrap-check}` (Python 3.9+, stdlib only; `python3` or `py -3` where `python` is not Python 3). Linux/macOS installs also get the shim ~/.local/bin/session_wrap.py.
+- User config: `~/.config/session-wrap/config.json` (`on_wrap` new-session (default) or prompt-only; `mode` on-demand (default) or auto; successor `enabled`, `permission_mode`, `harness`, `max_gen`,
   per-project overrides). Example: `config.example.json`.
 - Tests, from the repo root on any OS: `python -m unittest discover -s tests -v` (runs every suite; where `python` is
   not Python 3, use `python3` in its place).

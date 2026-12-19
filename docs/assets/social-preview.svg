@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" xml:space="preserve" aria-labelledby="t">
+<title id="t">agents-are-hard: clean handoffs for any AI coding agent</title>
+<style>text{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;white-space:pre}</style>
+<rect width="1280" height="640" fill="#0d1117"/>
+<rect x="48" y="48" width="1184" height="544" rx="18" fill="none" stroke="#30363d" stroke-width="2"/>
+<text x="96" y="150" style="font-size:72px;font-weight:700;fill:#e6edf3">agents are hard.</text>
+<text x="96" y="222" style="font-size:28px;fill:#8b949e">Sessions crash. Chats fill up. The next one forgets everything.</text>
+<text x="96" y="330" style="font-size:26px;fill:#8b949e">you    &gt; wrap up</text>
+<text x="96" y="372" style="font-size:26px;fill:#3fb950">agent  &gt; handoff saved and checked: VERIFIED</text>
+<text x="96" y="414" style="font-size:26px;fill:#3fb950">agent  &gt; next session started with it; this chat archived</text>
+<text x="96" y="470" style="font-size:26px;fill:#f85149">crash  &gt; laptop slept mid-task</text>
+<text x="96" y="512" style="font-size:26px;fill:#3fb950">next   &gt; resuming from the last note. Nothing lost but one step.</text>
+<text x="96" y="556" style="font-size:22px;fill:#d29922">Clean handoffs for any AI coding agent  ·  github.com/butterpurse-dot/agents-are-hard</text>
+</svg>

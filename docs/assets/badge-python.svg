@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="178" height="20" role="img" aria-label="python: 3.9+ stdlib only">
+<title>python: 3.9+ stdlib only</title>
+<rect width="178" height="20" rx="3" fill="#555"/>
+<rect x="54" width="124" height="20" rx="3" fill="#d29922"/>
+<rect x="54" width="4" height="20" fill="#d29922"/>
+<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
+<text x="6" y="14">python</text>
+<text x="60" y="14">3.9+ stdlib only</text>
+</g>
+</svg>

@@ -55,7 +55,7 @@ one for that wrap whatever `on_wrap` says. The full example is
 
 **The 70% check (auto mode).** Claude Code tells the skill how full the chat is only through a hook. Add this to
 `~/.claude/settings.json` under `hooks`, for both `PostToolUse` and `UserPromptSubmit`
-(Windows: `py -3` in place of `python3`):
+(Windows: `py -3` in place of `python3`, and the full path in place of `~`, since not every shell expands it):
 
 ```json
 {"hooks": [{"type": "command", "command": "python3 ~/.agents/skills/session-wrap/bin/session_wrap.py autowrap-check"}]}
