@@ -19,6 +19,9 @@ After each finished step, and before a long or risky one, replace the `## LIVE S
 project's current handoff file: what just finished, what is running, the next step (under 15 lines, WRAP.md §0). A
 crash then costs one step. The wrap folds the block into the handoff and deletes it.
 
+Where the project has a shared folder (`/mnt/project-files`), handoffs are saved there so a chat on a fresh machine
+finds them; always get the path from `SW paths`, never assume one.
+
 ## Save (every wrap)
 1. `SW paths --project <project>` prints the handoff path. Write the handoff there from live reads, never from memory,
    with these sections: State (verified), In flight, NOT done / unproven, Next steps, Decisions / rules, How to resume
@@ -46,7 +49,8 @@ the list.
 ## Resume (in the new chat)
 1. Make sure this chat is top-level. If you are running as a subagent, a forked branch or a child of another chat,
    stop and ask the user to start a new top-level chat with the prompt.
-2. Read the handoff and re-check its state before working.
+2. Read the handoff and re-check its state before working. Then run `SW used --project <project>`: in a shared
+   project folder this stops later chats loading it again (it does nothing on a local disk).
 3. Then archive the previous chat named in the prompt, only if your tool has an archive action (for example the
    Claude desktop app or claude.ai: archive that session). If it has none, tell the user in one line to archive or
    close the old chat themselves. Never archive the chat you are in.

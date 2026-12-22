@@ -1,5 +1,5 @@
 {
   "name": "agents-are-hard",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Clean handoffs between sessions for any AI coding agent: a checked handoff when you wrap up, a resume hook at the start of the next session, and a warning when a session died."
 }

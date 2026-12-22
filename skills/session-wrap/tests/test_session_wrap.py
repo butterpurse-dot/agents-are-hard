@@ -16,6 +16,8 @@ import tempfile
 import time
 import unittest
 
+os.environ["SESSION_WRAP_SHARED"] = ""  # never touch a real shared folder; TestShared sets its own
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPT = os.path.join("bin", "session_wrap.py")
 

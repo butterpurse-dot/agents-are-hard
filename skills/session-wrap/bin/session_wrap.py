@@ -4,13 +4,15 @@
 Standard library only, Python 3.9 compatible.  Invoked as:
     python3 bin/session_wrap.py <cmd> ...
 
-Commands: paths, config, retag, successor, audit, pointers, autowrap-check, salvage, check, verify, recover.
+Commands: paths, config, retag, successor, audit, pointers, autowrap-check, salvage, check, verify, used, recover.
 Global option --tool <name> (or SESSION_WRAP_TOOL): claude, copilot, codex, ... picks that tool's own memory dir.
 """
 from __future__ import annotations
 
 import collections
+import contextlib
 import datetime
+import hashlib
 import json
 import os
 import re
@@ -25,8 +27,13 @@ PROJECT_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 HARNESSES = ("claude-rc", "command", "none")
 MODES = ("on-demand", "auto")
 ON_WRAP = ("prompt-only", "new-session")
-TOP_KEYS = ("mode", "on_wrap", "memory_dir", "successor", "auto_wrap", "projects")
+TOP_KEYS = ("mode", "on_wrap", "memory_dir", "shared_dir", "shared_max_age_days", "successor",
+            "auto_wrap", "projects")
 PROJECT_KEYS = ("successor", "auto_wrap")
+# A folder that outlives the machine and that the chats of one project share (Claude projects mount this one).
+DEFAULT_SHARED_DIR = "/mnt/project-files"
+DEFAULT_SHARED_MAX_AGE_DAYS = 7
+LOCK_WAIT, LOCK_STALE = 10.0, 60.0
 TOOL_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 TAG_RE = re.compile(r"^[A-Z0-9][A-Z0-9 ./_#-]*$")
 PLACEHOLDER_RE = re.compile(r"\{(prompt|mode|project|title|gen)\}")
@@ -125,6 +132,10 @@ def _validate_config(cfg):
         raise BadConfig("on_wrap is not one of %s" % ", ".join(ON_WRAP))
     if "memory_dir" in cfg and not isinstance(cfg["memory_dir"], str):
         raise BadConfig("memory_dir is not a string")
+    if "shared_dir" in cfg and not isinstance(cfg["shared_dir"], str):
+        raise BadConfig("shared_dir is not a string")
+    if "shared_max_age_days" in cfg and not (_is_int(cfg["shared_max_age_days"]) and cfg["shared_max_age_days"] >= 1):
+        raise BadConfig("shared_max_age_days must be an int >= 1")
     if "mode" in cfg and cfg["mode"] not in MODES:
         raise BadConfig("mode is not one of %s" % ", ".join(MODES))
     if "successor" in cfg:
@@ -217,13 +228,35 @@ def effective_successor(cfg, project):
     return _effective(cfg, project, "successor", DEFAULT_SUCCESSOR)
 
 
+def shared_memory_dir(cfg, env):
+    """<shared folder>/session-wrap/<tool> when the shared folder exists and is writable, else None.
+    SESSION_WRAP_SHARED, else config shared_dir, else DEFAULT_SHARED_DIR; an empty value turns sharing off."""
+    base = env.get("SESSION_WRAP_SHARED")
+    if base is None:
+        base = cfg.get("shared_dir", DEFAULT_SHARED_DIR)
+    if not base:
+        return None
+    base = _expand(base, env)
+    if not (os.path.isdir(base) and os.access(base, os.W_OK)):
+        return None
+    tool = env.get("SESSION_WRAP_TOOL") or ("claude" if os.path.isdir(os.path.join(_home(env), ".claude")) else "default")
+    return os.path.join(base, "session-wrap", tool)
+
+
+def is_shared(mem, cfg, env):
+    return mem == shared_memory_dir(cfg, env)
+
+
 def resolve_memory_dir(cfg, env):
-    """SESSION_WRAP_MEM, else config memory_dir, else the tool's own dir: Claude Code's home-project memory for
+    """SESSION_WRAP_MEM, else config memory_dir, else the shared folder when there is one, else the tool's own dir: Claude Code's home-project memory for
     --tool claude (or no tool on a machine with ~/.claude), ~/.session-wrap/<tool>/memory for any other tool, so two
     tools' saved histories are never combined unless the user points them at one dir."""
     configured = env.get("SESSION_WRAP_MEM") or cfg.get("memory_dir")
     if configured:
         return _expand(configured, env)
+    shared = shared_memory_dir(cfg, env)
+    if shared:
+        return shared
     home = _home(env)
     tool = env.get("SESSION_WRAP_TOOL", "")
     if tool == "claude" or (not tool and os.path.isdir(os.path.join(home, ".claude"))):
@@ -354,6 +387,8 @@ def retag_memory(mem_dir, project, name, hook, label=None):
         raise CliError("session-wrap: bad tag")
     if "\n" in hook or "\r" in hook:
         raise CliError("session-wrap: hook must be one line")
+    if secret_lines(hook):
+        raise CliError("session-wrap: hook looks like it holds a secret")
     if "superseded" in hook.lower():  # session-resume.sh hides any index line that says superseded
         raise CliError("session-wrap: hook must not say superseded")
     tag = "\u2605READ FIRST FOR %s (current)\u2605" % label
@@ -365,6 +400,36 @@ def retag_memory(mem_dir, project, name, hook, label=None):
 
     os.makedirs(mem_dir, exist_ok=True)
     path = os.path.join(mem_dir, "MEMORY.md")
+    with _locked(path + ".lock"):
+        return _rewrite_index(path, label, new_line)
+
+
+@contextlib.contextmanager
+def _locked(lock):
+    """One writer at a time: chats sharing a folder must not drop each other's index lines."""
+    deadline = time.time() + LOCK_WAIT
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(lock) > LOCK_STALE:
+                    os.unlink(lock)
+                    continue
+            except OSError:
+                continue
+            if time.time() > deadline:
+                raise CliError("session-wrap: the index is locked by another chat; retry (%s)" % lock)
+            time.sleep(0.1)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):
+            os.unlink(lock)
+
+
+def _rewrite_index(path, label, new_line):
     content = ""
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8", newline="") as handle:
@@ -857,6 +922,18 @@ def redact(text, env):
     return text
 
 
+SECRET_VALUE_RE = re.compile(r"(?i)(?:password|passwd|passphrase|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)"
+                             r"[\"']?\s*[:=]\s*[\"']?(?=[^\s\"']*[0-9])(?=[^\s\"']*[A-Za-z])[^\s\"'<>$]{8,}")
+# the key and token shapes of REDACTIONS (the entries replaced by a fixed marker), without emails, paths or IPs
+SECRET_SHAPES = tuple(p for p, repl in REDACTIONS if repl in ("<token removed>", "<key removed>"))
+
+
+def secret_lines(text):
+    """Line numbers that look like they hold a secret. Never returns the value itself."""
+    shapes = SECRET_SHAPES + (SECRET_VALUE_RE, re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"))
+    return [n for n, line in enumerate(text.splitlines(), 1) if any(p.search(line) for p in shapes)]
+
+
 class Unsupported(Exception):
     pass
 
@@ -1090,6 +1167,10 @@ def _handoff_problems(text):
     """What `verify` checks in a handoff's text, shared with `successor`: (problems, the resume prompt or None)."""
     have = {l.strip() for l in text.splitlines()}
     problems = ["missing section %s" % h for h in REQUIRED if h not in have]
+    found = secret_lines(text)
+    if found:
+        problems.append("possible secret on line(s) %s: remove it (and rotate it if the folder is shared)"
+                        % ", ".join(map(str, found[:5])))
     if _has_heartbeat(text):
         problems.append("heartbeat block still present (unfinished work)")
     prompt = _resume_prompt(text)
@@ -1100,9 +1181,39 @@ def _handoff_problems(text):
     return problems, prompt
 
 
-def _check_text(mem, env):
+def _digest(path):
+    text = _read(path)
+    return None if text is None else hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _mtime(path):
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        return 0.0
+
+
+def _is_spent(path, max_age_days):
+    """Too old, or resumed already and unchanged since (a later heartbeat or wrap changes it, so it shows again)."""
+    if not os.path.isfile(path):
+        return False  # keep it, so the missing-file warning is shown
+    if time.time() - _mtime(path) > max_age_days * 86400:
+        return True
+    return (_read(path + ".used") or "").strip() == _digest(path)
+
+
+def _check_text(mem, env, max_age_days=None):
+    """max_age_days is set for a shared folder only: spent handoffs are left out and the newest comes first."""
     lines = _pointer_lines(mem)
-    hb = [shown for path, shown in _handoff_files(mem, lines) if _has_heartbeat(_read(path))]
+    files = _handoff_files(mem, lines)
+    if max_age_days is not None:
+        def path_of(line):
+            target = _link_target(line)
+            return _resolve(mem, target) if target else ""
+        lines = sorted((l for l in lines if not _is_spent(path_of(l), max_age_days)),
+                       key=lambda l: _mtime(path_of(l)), reverse=True)
+        files = [(p, shown) for p, shown in files if not _is_spent(p, max_age_days)]
+    hb = [shown for path, shown in files if _has_heartbeat(_read(path))]
     warn = ""
     labels = collections.Counter(label for label in (_label(l) for l in lines) if label)
     dups = sorted(k for k, v in labels.items() if v > 1)
@@ -1158,7 +1269,8 @@ def cmd_check(args, env):
         if args == ["--dir"]:
             print(mem)
             return 0
-        text = _check_text(mem, env)
+        age = cfg.get("shared_max_age_days", DEFAULT_SHARED_MAX_AGE_DAYS) if is_shared(mem, cfg, env) else None
+        text = _check_text(mem, env, age)
         if not text:
             return 0
         if args:
@@ -1218,6 +1330,25 @@ def cmd_verify(opts, cfg, env):
     print("VERIFIED %s" % path)
     print("RESUME PROMPT (start a new top-level chat and paste this):")
     print(prompt)
+    return 0
+
+
+def cmd_used(opts, cfg, env):
+    """Run by the chat that resumed: in a shared folder, stop offering this handoff to later chats."""
+    project = opts["project"]
+    label = (opts.get("tag") or project).strip().upper()
+    mem = resolve_memory_dir(cfg, env)
+    if not is_shared(mem, cfg, env):
+        print("NOTHING TO DO: handoffs are not in a shared folder")
+        return 0
+    targets = [_link_target(l) for l in _pointer_lines(mem) if _label(l) == label]
+    paths = [_resolve(mem, t) for t in targets if t]
+    paths = [p for p in paths if os.path.isfile(p)]
+    if not paths:
+        raise CliError("session-wrap: no current handoff for %s" % label, 1)
+    for path in paths:
+        atomic_write(path + ".used", _digest(path) + "\n")
+        print("USED %s" % path)
     return 0
 
 
@@ -1286,6 +1417,7 @@ _OPTS = {
     "salvage": (("--project", "--transcript", "--repo", "--out", "--tag", "--hook"), ()),
     "recover": (("--project", "--export", "--repo", "--out", "--tag", "--hook"), ()),
     "verify": (("--project", "--tag"), ()),
+    "used": (("--project", "--tag"), ()),
 }
 _MULTI = {"salvage": ("--repo",), "recover": ("--repo",)}
 
@@ -1335,6 +1467,8 @@ def _dispatch(argv, env):
         return cmd_recover(opts, cfg, env)
     if command == "verify":
         return cmd_verify(opts, cfg, env)
+    if command == "used":
+        return cmd_used(opts, cfg, env)
     return cmd_successor(opts, cfg, env)
 
 

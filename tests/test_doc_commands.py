@@ -34,7 +34,7 @@ def _doc(name):
 class DocCommands(unittest.TestCase):
     def setUp(self):
         self.home = tempfile.mkdtemp(prefix="sw-doc-")
-        self.env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, PYTHONIOENCODING="utf-8")
+        self.env = dict(os.environ, HOME=self.home, USERPROFILE=self.home, PYTHONIOENCODING="utf-8", SESSION_WRAP_SHARED="")
         self.env.pop("SESSION_WRAP_CONFIG", None)
 
     def tearDown(self):
