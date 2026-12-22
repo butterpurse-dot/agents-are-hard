@@ -85,6 +85,14 @@ class TestShared(unittest.TestCase):
             handle.write("\n## LIVE STATE (heartbeat)\nworking\n")
         self.assertIn("(unfinished", self.cli(self.machine("d"), "check").stdout)
 
+    def test_marking_the_newest_used_does_not_bring_back_an_older_one(self):
+        newest = self.wrap(self.a, "p")
+        older = newest.replace("_handoff_" + os.path.basename(newest).split("_")[-2], "_handoff_20260101")
+        shutil.copy(newest, older)
+        self.age(older, 1)
+        self.assertEqual(self.cli(self.b, "used", "--project", "p").returncode, 0)
+        self.assertEqual(self.cli(self.machine("c"), "check").stdout, "")
+
     def test_old_handoff_is_not_loaded(self):
         path = self.wrap(self.a, "p")
         self.age(path, 8)

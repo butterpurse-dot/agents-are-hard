@@ -268,14 +268,15 @@ def shared_handoffs(mem, max_age_days, project=None):
         path = os.path.join(mem, name)
         if not match or (project and match.group(1) != project):
             continue
-        if os.path.islink(path) or not os.path.isfile(path) or _is_spent(path, max_age_days):
+        if os.path.islink(path) or not os.path.isfile(path):
             continue
         found.append((match.group(1), match.group(3) or "", name, path))
     out, seen = [], set()
     for row in sorted(found, key=lambda r: (_mtime(r[3]), r[2]), reverse=True):
-        if row[:2] not in seen:
+        if row[:2] not in seen:  # only a chat's newest counts: spending it must not bring back an older one
             seen.add(row[:2])
-            out.append(row)
+            if not _is_spent(row[3], max_age_days):
+                out.append(row)
     return out
 
 
