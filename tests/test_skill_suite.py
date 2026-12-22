@@ -7,16 +7,17 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SUITE = os.path.join(os.path.dirname(HERE), "skills", "session-wrap", "tests", "test_session_wrap.py")
+SUITES = os.path.join(os.path.dirname(HERE), "skills", "session-wrap", "tests")
 
 
 def load_tests(loader, tests, pattern):
-    name = "test_session_wrap"
-    module = sys.modules.get(name)
-    if module is None or os.path.abspath(getattr(module, "__file__", "")) != SUITE:
-        spec = importlib.util.spec_from_file_location(name, SUITE)
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        spec.loader.exec_module(module)
-    tests.addTests(loader.loadTestsFromModule(module))
+    for name in ("test_session_wrap", "test_shared"):  # test_shared imports from the first
+        path = os.path.join(SUITES, name + ".py")
+        module = sys.modules.get(name)
+        if module is None or os.path.abspath(getattr(module, "__file__", "")) != path:
+            spec = importlib.util.spec_from_file_location(name, path)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[name] = module
+            spec.loader.exec_module(module)
+        tests.addTests(loader.loadTestsFromModule(module))
     return tests
