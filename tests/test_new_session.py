@@ -41,7 +41,7 @@ class NewSession(unittest.TestCase):
 
     def run_sw(self, *args):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("SESSION_WRAP", "CLAUDE"))}
-        env.update(HOME=self.tmp, USERPROFILE=self.tmp, SESSION_WRAP_CONFIG=self.cfg,
+        env.update(SESSION_WRAP_SHARED="", HOME=self.tmp, USERPROFILE=self.tmp, SESSION_WRAP_CONFIG=self.cfg,
                    SESSION_WRAP_MEM=os.path.join(self.tmp, "mem"))
         return subprocess.run([sys.executable, SW] + list(args), env=env, capture_output=True, text=True,
                               encoding="utf-8")
@@ -131,7 +131,7 @@ class NewSession(unittest.TestCase):
 
     def test_installer_says_how_a_wrap_ends(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("SESSION_WRAP", "CLAUDE"))}
-        env.update(HOME=self.tmp, USERPROFILE=self.tmp, SESSION_WRAP_CONFIG=self.cfg)
+        env.update(SESSION_WRAP_SHARED="", HOME=self.tmp, USERPROFILE=self.tmp, SESSION_WRAP_CONFIG=self.cfg)
         for cfg, words in (({}, "opening the next session"), ({"on_wrap": "new-session"}, "opening the next session"),
                            ({"on_wrap": "prompt-only"}, "Say 'start a new session'")):
             self.config(cfg)

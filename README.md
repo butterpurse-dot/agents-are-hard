@@ -165,6 +165,14 @@ anything.
 **Want it to wrap by itself too?** `"mode": "auto"` also wraps when the chat is 70% full, then ends the same way.
 [How it works](docs/how-it-works.md#hands-free-handoff) has that setup and the full example config.
 
+## Cloud sessions that start on a fresh disk
+
+A cloud chat's disk is gone when it ends. Where the project has a shared folder (`/mnt/project-files`, as in Claude
+projects), handoffs are saved there instead, and the next chat of that project is shown the newest one at start.
+A handoff already resumed, or older than 7 days, is not loaded again. Elsewhere nothing changes. Set `shared_dir` and
+`shared_max_age_days` in the config to change either ([details](skills/session-wrap/WRAP.md#the-config-file)). This
+covers one project; it does not carry state between projects.
+
 ## Works with
 
 | Agent | How the new chat finds the handoff | Run by hand with a real agent (Nov 2026) |

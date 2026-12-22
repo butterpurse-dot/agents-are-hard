@@ -37,7 +37,7 @@ class Docs(unittest.TestCase):
             name = "project_shop_handoff_20260302.md"
             shutil.copy(os.path.join(ROOT, "examples", "sample-handoff.md"), os.path.join(mem, name))
             env = {k: v for k, v in os.environ.items() if not k.startswith(("SESSION_WRAP", "CLAUDE"))}
-            env.update(SESSION_WRAP_MEM=mem, HOME=tmp, USERPROFILE=tmp)
+            env.update(SESSION_WRAP_SHARED="", SESSION_WRAP_MEM=mem, HOME=tmp, USERPROFILE=tmp)
             sw = [sys.executable, os.path.join(ROOT, "skills", "session-wrap", "bin", "session_wrap.py")]
             self.assertEqual(subprocess.run(sw + ["retag", "--project", "shop", "--file", name], env=env,
                                             capture_output=True).returncode, 0)
@@ -72,7 +72,7 @@ class Docs(unittest.TestCase):
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write(text)
             env = {k: v for k, v in os.environ.items() if not k.startswith(("SESSION_WRAP", "CLAUDE"))}
-            env.update(SESSION_WRAP_CONFIG=path, HOME=tmp, USERPROFILE=tmp)
+            env.update(SESSION_WRAP_SHARED="", SESSION_WRAP_CONFIG=path, HOME=tmp, USERPROFILE=tmp)
             sw = [sys.executable, os.path.join(ROOT, "skills", "session-wrap", "bin", "session_wrap.py")]
             proc = subprocess.run(sw + ["config", "--project", "shop"], env=env, capture_output=True, text=True,
                                   encoding="utf-8")

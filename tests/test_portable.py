@@ -38,6 +38,7 @@ class Base(unittest.TestCase):
 
     def env(self, **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("SESSION_WRAP", "CLAUDE"))}
+        env["SESSION_WRAP_SHARED"] = ""  # never touch a real shared folder
         env.update(HOME=self.home, USERPROFILE=self.home, PATH=self.nobin, PWD=self.home)
         env.update(extra)
         return env
