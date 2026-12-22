@@ -43,8 +43,8 @@ full path (`--file <full path>`).
 1. Check this chat is top-level: not a subagent, a branch, or a child of the old chat (Claude desktop app or Remote
    Control: `get_session` shows no parent, or `detached`). If it is a child, stop and tell the user.
 2. Read the handoff and check its state again with live reads before working.
-   In a shared folder, then run `SW used --project <proj>` so later chats are not offered the same handoff. It shows
-   again as soon as the file changes (your heartbeat or wrap).
+   In a shared folder, then run `SW used --project <proj> --file <its file name>` so later chats are not offered the
+   same handoff. It shows again if that file changes.
 3. Archive the chat named on the prompt's `Previous chat:` line if your tool can (Claude desktop app, claude.ai). Claude
    Code in a plain terminal and Copilot have no archive action we could confirm: tell the user in one line to close
    the old chat. Never archive the chat you are in.
@@ -80,9 +80,13 @@ win over the top-level ones.
   writable, handoffs go to `<shared_dir>/session-wrap/<tool>/`; otherwise they stay on the local disk. `memory_dir`
   and `SESSION_WRAP_MEM` win over it.
 - `shared_max_age_days`: the startup check ignores shared handoffs older than this (default 7), and those already
-  marked used. Never write secrets into a handoff: everyone in the project can read the folder. `verify` refuses
-  common secret shapes, but patterns miss things.
-- Two chats wrapping the same project on the same day write the same file: give parallel work its own `--project`.
+  marked used.
+- **What differs in a shared folder.** Everyone in the project can write there, so the startup check lists only files
+  named like handoffs (never links out of the folder), prints none of their content, and ignores `session-wrap.conf`.
+  It reads the files, not `MEMORY.md`: the index there is for people, has no lock, and may lose a line when two chats
+  write at once. Each chat writes `project_<p>_handoff_<date>_<chat>.md`, from `SESSION_WRAP_CHAT` or
+  `CLAUDE_CODE_SESSION_ID`; with neither, `paths` warns before you overwrite. Never write secrets into a handoff:
+  `verify` and `successor` refuse common shapes there, but patterns miss things.
 - `auto_wrap`: `{enabled, pct, window_tokens, gate_cmd, project_cmd}` for auto mode's own trigger (Triggers below).
   `project_cmd` names the project from `{cwd}`; without it, the git top-level folder name is used.
 - A misspelled or unknown key is an error, so a typo never leaves something running by accident. Project names match
